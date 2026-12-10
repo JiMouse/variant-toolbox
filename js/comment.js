@@ -168,13 +168,18 @@ function fill(tpl, vars) {
   return String(tpl).replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined ? '' : String(vars[k])));
 }
 
-/** Ligne de nomenclature — équivalent de ExportNomen.GetNomen. */
-export function buildNomenclature(v) {
+/**
+ * Ligne de nomenclature — équivalent de ExportNomen.GetNomen.
+ *
+ * Par défaut en hg38 ; `buildNomenclature(v, 'hg19', g19)` rend la même ligne sur le
+ * HGVS génomique hg19 (les nomenclatures c. et p. ne dépendent pas de l'assemblage).
+ */
+export function buildNomenclature(v, assembly = 'hg38', genomic = v.genomicHgvs) {
   const cPart = v.hgvsc ? v.hgvsc.split(':').slice(1).join(':') : null;
   const nomen = cPart && v.transcript
     ? `${v.transcript}(${v.gene}):${cPart}`
     : (v.hgvsc || '');
-  const parts = [`hg38 ${v.genomicHgvs}`, nomen, v.proteinChange || ''];
+  const parts = [genomic ? `${assembly} ${genomic}` : '', nomen, v.proteinChange || ''];
   return parts.filter(Boolean).join(' ').trim();
 }
 
