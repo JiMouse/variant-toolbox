@@ -11,7 +11,7 @@
 import {
   vepHgvs, vepEnsembl, vepVcf, refBase, refSeq, genomicHgvsFromVcf,
   variantValidator, variantValidatorTranscript, variantValidatorGene,
-  genenames, ucscMane, NC_ACCESSION,
+  genenames, ucscMane, NC_ACCESSION, assemblyMapToGrch37,
 } from './sources.js';
 import { hedge, errorText, predictedProtein } from './util.js';
 // Les seuils d'épissage sont définis une seule fois, là où ils sont dessinés.
@@ -354,6 +354,42 @@ export function myVariantId(item) {
 /** HGVS génomique lisible pour la ligne de nomenclature (hg38 chr17:g.7675088C>T). */
 export function genomicHgvs(item) {
   return myVariantId(item);
+}
+
+/**
+ * HGVS génomique hg38 (`chr17:g.7675088C>T`) réécrit en hg19 à partir de la réponse
+ * de l'endpoint `map` d'Ensembl — `chr17:g.7578406C>T`.
+ *
+ * Seul un décalage pur est accepté : un bloc d'alignement unique, sur le même brin,
+ * de même longueur que l'intervalle demandé. Tout le reste — intervalle coupé entre
+ * deux blocs, région inversée entre les assemblages, contig hors chromosomes —
+ * rend `null`, donc « n.a. », plutôt qu'une coordonnée fausse. Le génome
+ * mitochondrial est exclu : le chrM de hg19 (UCSC) n'est pas la séquence rCRS.
+ * Les allèles sont repris tels quels ; la base de référence n'est pas recontrôlée
+ * sur hg19.
+ */
+export function liftGenomicHgvs(hgvs, mapResponse) {
+  const m = /^chr([0-9]+|X|Y):g\.(\d+)(?:_(\d+))?(.*)$/.exec(String(hgvs || ''));
+  if (!m) return null;
+  const lo = Number(m[2]);
+  const hi = m[3] ? Number(m[3]) : lo;
+  const maps = (mapResponse && mapResponse.mappings) || [];
+  if (maps.length !== 1) return null;
+  const { original: o, mapped: t } = maps[0];
+  if (!o || !t || o.start !== lo || o.end !== hi) return null;
+  if (o.strand !== 1 || t.strand !== 1) return null;
+  if (t.end - t.start !== hi - lo) return null;
+  if (!/^([0-9]+|X|Y)$/.test(String(t.seq_region_name))) return null;
+  const pos = m[3] ? `${t.start}_${t.end}` : `${t.start}`;
+  return `chr${t.seq_region_name}:g.${pos}${m[4]}`;
+}
+
+/** HGVS génomique hg19 d'une variation décrite en hg38, ou `null`. */
+export async function hg19GenomicHgvs(hgvs) {
+  const m = /^chr([0-9]+|X|Y):g\.(\d+)(?:_(\d+))?/.exec(String(hgvs || ''));
+  if (!m) return null;
+  const res = await assemblyMapToGrch37(m[1], m[2], m[3] || m[2]);
+  return liftGenomicHgvs(hgvs, res);
 }
 
 /** Partie suivant l'accession : « NM_000546.6:c.524G>A » → « c.524G>A ». */

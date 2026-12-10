@@ -7,7 +7,8 @@
 import { buildComment, predictionVerdict, varTypeLabel, formatFreq } from '../js/comment.js';
 import { readFileSync } from 'node:fs';
 import { UI } from '../js/i18n.js';
-import { ensemblTranscript, maneSelectOf, parseInput, pickManeRows, soTerms } from '../js/variant.js';
+import { ensemblTranscript, liftGenomicHgvs, maneSelectOf, parseInput, pickManeRows, soTerms } from '../js/variant.js';
+import { buildNomenclature } from '../js/comment.js';
 import { buildAcmg, acmgCodes, acmgText, TO_SPECIFY } from '../js/acmg.js';
 import { buildVarTypeCheck } from '../js/annotate.js';
 import { hedge, predictedProtein } from '../js/util.js';
@@ -631,6 +632,39 @@ check('les deux échouent → rejet', hedgeErr, 'boom');
 let signalled = false;
 await hedge(never, later('B', 5), { delay: 10, onSecondary: () => { signalled = true; } });
 check('onSecondary prévient du démarrage du repli', signalled, true);
+
+// --- Nomenclature hg19 (conversion GRCh38 → GRCh37) ---
+const map1 = (o, t, strand = 1, chr = '17') => ({ mappings: [{
+  original: { seq_region_name: '17', start: o[0], end: o[1], strand: 1 },
+  mapped: { seq_region_name: chr, start: t[0], end: t[1], strand },
+}] });
+check('hg19 : substitution',
+  liftGenomicHgvs('chr17:g.7675088C>T', map1([7675088, 7675088], [7578406, 7578406])),
+  'chr17:g.7578406C>T');
+check('hg19 : délétion sur un intervalle',
+  liftGenomicHgvs('chr17:g.7675088_7675090del', map1([7675088, 7675090], [7578406, 7578408])),
+  'chr17:g.7578406_7578408del');
+check('hg19 : insertion',
+  liftGenomicHgvs('chr17:g.7675088_7675089insA', map1([7675088, 7675089], [7578406, 7578407])),
+  'chr17:g.7578406_7578407insA');
+check('hg19 : brin inversé → null',
+  liftGenomicHgvs('chr17:g.7675088C>T', map1([7675088, 7675088], [7578406, 7578406], -1)), null);
+check('hg19 : longueur changée → null',
+  liftGenomicHgvs('chr17:g.7675088_7675090del', map1([7675088, 7675090], [7578406, 7578409])), null);
+check('hg19 : contig hors chromosome → null',
+  liftGenomicHgvs('chr17:g.7675088C>T', map1([7675088, 7675088], [1, 1], 1, 'HSCHR17_1')), null);
+check('hg19 : intervalle coupé en deux blocs → null',
+  liftGenomicHgvs('chr17:g.7675088C>T', { mappings: [] }), null);
+check('hg19 : mitochondrie exclue',
+  liftGenomicHgvs('chrMT:g.3243A>G', map1([3243, 3243], [3243, 3243])), null);
+const nomenV = {
+  genomicHgvs: 'chr17:g.7675088C>T', hgvsc: 'NM_000546.6:c.524G>A',
+  transcript: 'NM_000546.6', gene: 'TP53', proteinChange: 'p.(Arg175His)',
+};
+check('nomenclature hg38 inchangée', buildNomenclature(nomenV),
+  'hg38 chr17:g.7675088C>T NM_000546.6(TP53):c.524G>A p.(Arg175His)');
+check('nomenclature hg19', buildNomenclature(nomenV, 'hg19', 'chr17:g.7578406C>T'),
+  'hg19 chr17:g.7578406C>T NM_000546.6(TP53):c.524G>A p.(Arg175His)');
 
 console.log(`\n${pass} vérifications passées, ${fail} en échec`);
 process.exit(fail ? 1 : 0);
