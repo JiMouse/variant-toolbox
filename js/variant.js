@@ -11,7 +11,7 @@
 import {
   vepHgvs, vepEnsembl, vepVcf, refBase, refSeq, genomicHgvsFromVcf,
   variantValidator, variantValidatorTranscript, variantValidatorGene,
-  genenames, ucscMane, NC_ACCESSION, assemblyMapToGrch37,
+  genenames, ucscMane, NC_ACCESSION, assemblyMapToGrch37, refSeqHg19,
 } from './sources.js';
 import { hedge, errorText, predictedProtein } from './util.js';
 // Les seuils d'épissage sont définis une seule fois, là où ils sont dessinés.
@@ -356,40 +356,113 @@ export function genomicHgvs(item) {
   return myVariantId(item);
 }
 
+/* ------------------------------------------------------------------ *
+ * Nomenclature hg19
+ * ------------------------------------------------------------------ */
+
 /**
- * HGVS génomique hg38 (`chr17:g.7675088C>T`) réécrit en hg19 à partir de la réponse
- * de l'endpoint `map` d'Ensembl — `chr17:g.7578406C>T`.
- *
- * Seul un décalage pur est accepté : un bloc d'alignement unique, sur le même brin,
- * de même longueur que l'intervalle demandé. Tout le reste — intervalle coupé entre
- * deux blocs, région inversée entre les assemblages, contig hors chromosomes —
- * rend `null`, donc « n.a. », plutôt qu'une coordonnée fausse. Le génome
- * mitochondrial est exclu : le chrM de hg19 (UCSC) n'est pas la séquence rCRS.
- * Les allèles sont repris tels quels ; la base de référence n'est pas recontrôlée
- * sur hg19.
+ * Bases de part et d'autre de la variation comparées entre hg38 et hg19. Une seule
+ * suffirait : qu'on aligne un indel à gauche ou à droite, le décalage s'arrête sur la
+ * première base qui diffère, et cette base est la voisine immédiate de l'intervalle
+ * (lo − 1 ou hi + 1). Dix laissent de la marge sans rien coûter.
  */
-export function liftGenomicHgvs(hgvs, mapResponse) {
+export const HG19_FLANK = 10;
+
+/** Intervalle hg38 d'un HGVS génomique `chrN:g.…`, élargi de HG19_FLANK de chaque côté. */
+export function hg19Window(hgvs) {
   const m = /^chr([0-9]+|X|Y):g\.(\d+)(?:_(\d+))?(.*)$/.exec(String(hgvs || ''));
   if (!m) return null;
   const lo = Number(m[2]);
   const hi = m[3] ? Number(m[3]) : lo;
-  const maps = (mapResponse && mapResponse.mappings) || [];
-  if (maps.length !== 1) return null;
-  const { original: o, mapped: t } = maps[0];
-  if (!o || !t || o.start !== lo || o.end !== hi) return null;
-  if (o.strand !== 1 || t.strand !== 1) return null;
-  if (t.end - t.start !== hi - lo) return null;
-  if (!/^([0-9]+|X|Y)$/.test(String(t.seq_region_name))) return null;
-  const pos = m[3] ? `${t.start}_${t.end}` : `${t.start}`;
-  return `chr${t.seq_region_name}:g.${pos}${m[4]}`;
+  if (hi < lo) return null;
+  const wlo = Math.max(1, lo - HG19_FLANK);
+  return {
+    chr: m[1], lo, hi, ranged: Boolean(m[3]), rest: m[4], wlo, whi: hi + HG19_FLANK,
+  };
 }
 
-/** HGVS génomique hg19 d'une variation décrite en hg38, ou `null`. */
+/**
+ * Bloc d'alignement GRCh38 → GRCh37 couvrant **toute** la fenêtre, d'un seul tenant :
+ * un bloc unique, brin direct des deux côtés, même longueur, sur un chromosome
+ * standard. `null` sinon — intervalle coupé entre deux blocs, région inversée entre
+ * les assemblages, contig alternatif.
+ */
+export function collinearBlock(mapResponse, w) {
+  const maps = (mapResponse && mapResponse.mappings) || [];
+  if (!w || maps.length !== 1) return null;
+  const { original: o, mapped: t } = maps[0];
+  if (!o || !t || o.start !== w.wlo || o.end !== w.whi) return null;
+  if (o.strand !== 1 || t.strand !== 1) return null;
+  if (t.end - t.start !== w.whi - w.wlo) return null;
+  if (!/^([0-9]+|X|Y)$/.test(String(t.seq_region_name))) return null;
+  return { chr: String(t.seq_region_name), start: t.start, end: t.end };
+}
+
+/**
+ * HGVS génomique hg38 réécrit en hg19 — **seulement** si la séquence de référence est
+ * identique base pour base sur la fenêtre (variation ± HG19_FLANK) dans les deux
+ * assemblages. Dans ce cas, et dans ce cas seul, la variation s'écrit en hg19
+ * exactement comme en hg38 au décalage près : mêmes bases de référence, et un indel
+ * s'y aligne au même endroit puisque ses deux voisines sont les mêmes.
+ *
+ * Rend `{ hgvs, reason }` : `hgvs` non nul quand la conversion est sûre, sinon `null`
+ * avec la raison, affichée à la place de la nomenclature :
+ *   - `unsupported`  : saisie non convertible (génome mitochondrial — le chrM de hg19
+ *                      chez UCSC n'est pas la séquence rCRS) ;
+ *   - `notCollinear` : la fenêtre ne se superpose pas d'un seul bloc ;
+ *   - `unchecked`    : une des deux séquences manque ou contient des N, ou la base de
+ *                      référence hg38 ne correspond pas à la nomenclature — on ne
+ *                      peut rien affirmer ;
+ *   - `refDiffers`   : la référence hg19 diffère de hg38 sur la fenêtre — la
+ *                      variation ne s'écrit pas de la même façon, voire n'en est
+ *                      plus une en hg19.
+ */
+export function liftGenomicHgvs(hgvs, mapResponse, seq38, seq19) {
+  const w = hg19Window(hgvs);
+  if (!w) return { hgvs: null, reason: 'unsupported' };
+  const blk = collinearBlock(mapResponse, w);
+  if (!blk) return { hgvs: null, reason: 'notCollinear' };
+  const len = w.whi - w.wlo + 1;
+  const ok = (x) => typeof x === 'string' && x.length === len && /^[ACGT]+$/.test(x);
+  const a = String(seq38 || '').toUpperCase();
+  const b = String(seq19 || '').toUpperCase();
+  if (!ok(a) || !ok(b)) return { hgvs: null, reason: 'unchecked' };
+  // Contrôle de cohérence côté hg38 : les bases de référence écrites dans la
+  // nomenclature (`C>T`, `delAGG`) doivent être celles du génome.
+  const span = a.slice(w.lo - w.wlo, w.hi - w.wlo + 1);
+  const sub = /^([ACGT]+)>/.exec(w.rest);
+  const del = /^del([ACGT]+)/.exec(w.rest);
+  if ((sub && sub[1] !== span) || (del && del[1] !== span)) {
+    return { hgvs: null, reason: 'unchecked' };
+  }
+  if (a !== b) return { hgvs: null, reason: 'refDiffers' };
+  const off = blk.start - w.wlo;
+  const pos = w.ranged ? `${w.lo + off}_${w.hi + off}` : `${w.lo + off}`;
+  return { hgvs: `chr${blk.chr}:g.${pos}${w.rest}`, reason: null };
+}
+
+/**
+ * HGVS génomique hg19 d'une variation décrite en hg38, avec contrôle de la séquence
+ * de référence : conversion par Ensembl (`map`), puis séquence hg38 (Ensembl, repli
+ * UCSC) et hg19 (UCSC, repli Ensembl GRCh37) lues en parallèle et comparées. Ne
+ * rejette jamais : un service en panne donne une raison, pas une erreur.
+ */
 export async function hg19GenomicHgvs(hgvs) {
-  const m = /^chr([0-9]+|X|Y):g\.(\d+)(?:_(\d+))?/.exec(String(hgvs || ''));
-  if (!m) return null;
-  const res = await assemblyMapToGrch37(m[1], m[2], m[3] || m[2]);
-  return liftGenomicHgvs(hgvs, res);
+  const w = hg19Window(hgvs);
+  if (!w) return { hgvs: null, reason: 'unsupported' };
+  let map;
+  try {
+    map = await assemblyMapToGrch37(w.chr, w.wlo, w.whi);
+  } catch (e) {
+    return { hgvs: null, reason: 'unavailable' };
+  }
+  const blk = collinearBlock(map, w);
+  if (!blk) return { hgvs: null, reason: 'notCollinear' };
+  const [s38, s19] = await Promise.all([
+    refSeq(w.chr, w.wlo, w.whi).catch(() => null),
+    refSeqHg19(blk.chr, blk.start, blk.end).catch(() => null),
+  ]);
+  return liftGenomicHgvs(hgvs, map, s38, s19);
 }
 
 /** Partie suivant l'accession : « NM_000546.6:c.524G>A » → « c.524G>A ». */
