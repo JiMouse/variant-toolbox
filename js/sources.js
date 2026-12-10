@@ -101,6 +101,17 @@ export async function refSeq(chr, start, end) {
   return r2 && r2.dna ? r2.dna.toUpperCase() : null;
 }
 
+/**
+ * Conversion de coordonnées GRCh38 → GRCh37 (endpoint `map` d'Ensembl, même hôte et
+ * même CORS que VEP). Sert la seule ligne « Nomenclature complète hg19 » de l'encart
+ * d'identité : un échec n'y laisse que « n.a. ».
+ */
+export function assemblyMapToGrch37(chr, start, end) {
+  const url = `https://rest.ensembl.org/map/human/GRCh38/${chr}:${start}..${end}:1/GRCh37`
+    + '?content-type=application/json';
+  return fetchJSON(url, { retries: 1, timeout: 8000 });
+}
+
 /** Base de référence à une position donnée. */
 export async function refBase(chr, pos) {
   return refSeq(chr, pos, pos);

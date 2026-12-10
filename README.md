@@ -181,6 +181,15 @@ L'encart **Identité de la variation** porte les cinq nomenclatures, et finit pa
 **nomenclature complète** — la même ligne, mot pour mot, que la première ligne du
 commentaire : `hg38 chr17:g.7675088C>T NM_000546.6(TP53):c.524G>A p.(Arg175His)`.
 
+Juste en dessous, la **nomenclature complète hg19** : la même ligne, seule la position
+génomique change — `hg19 chr17:g.7578406C>T NM_000546.6(TP53):c.524G>A p.(Arg175His)`.
+La position est convertie par l'endpoint `map` d'Ensembl (GRCh38 → GRCh37), et n'est
+retenue que si elle se déduit par un simple décalage : un seul bloc d'alignement, même
+brin, même longueur (voir `liftGenomicHgvs`, `js/variant.js`). Dans tous les autres cas
+— intervalle à cheval sur deux blocs, région inversée, génome mitochondrial — la ligne
+reste « n.a. » plutôt que de porter une coordonnée fausse. Elle n'entre pas dans le
+commentaire, qui ne l'attend donc pas.
+
 **Un bouton de copie par nomenclature**, posé au bout de sa ligne : HGVS c. (RefSeq
 et Ensembl), p., g., pseudo-VCF et nomenclature complète. Il copie la **valeur
 seule**, exactement celle qui est affichée — c'est pourquoi « hg38 » est écrit en note

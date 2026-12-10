@@ -282,6 +282,7 @@ function renderIdentity() {
   const ensNote = ens && ens.matched === 'other' ? t(lang, 'ensOther') : null;
   const ensWait = !ens && isPending('ens');
   const nomen = buildNomenclature(v);
+  const nomen19 = ctx.genomicHgvs19 ? buildNomenclature(v, 'hg19', ctx.genomicHgvs19) : null;
 
   // La ligne du gène porte l'étiquette Epi2Diag quand le gène en a une : c'est une
   // propriété du gène, elle se lit donc à côté de son nom.
@@ -324,6 +325,10 @@ function renderIdentity() {
     // En dernier, la ligne que le compte rendu recopie telle quelle : c'est aussi
     // la première ligne du commentaire (voir buildNomenclature, js/comment.js).
     [t(lang, 'nomenclature'), nomen, 'mono', nomen],
+    // La même ligne en hg19, juste en dessous : seule la position génomique change.
+    // « … » tant qu'Ensembl n'a pas converti, « n.a. » si la conversion n'est pas sûre.
+    [t(lang, 'nomenclature19'), nomen19 || (isPending('hg19') ? waitText() : NA),
+      nomen19 ? 'mono' : (isPending('hg19') ? 'na pending' : 'na'), nomen19],
   ]);
   $('copyIdBtn').disabled = false;
 }
@@ -862,7 +867,7 @@ function currentClass() {
 const SOURCE_LABELS = {
   mv: 'MyVariant', g4: 'gnomAD', splice: 'SpliceAI', iv: 'InterVar',
   gene: 'genenames', phenotypes: 'Monarch', struct: 'UCSC', mobi: 'MobiDetails',
-  ens: 'Ensembl',
+  ens: 'Ensembl', hg19: 'Ensembl (hg19)',
 };
 
 function pendingLabels(keys = ctx.pending) {
