@@ -101,6 +101,38 @@ export async function refSeq(chr, start, end) {
   return r2 && r2.dna ? r2.dna.toUpperCase() : null;
 }
 
+/**
+ * Conversion de coordonnées GRCh38 → GRCh37 (endpoint `map` d'Ensembl, même hôte et
+ * même CORS que VEP). Sert la seule ligne « Nomenclature complète hg19 » de l'encart
+ * d'identité : un échec n'y laisse que « n.a. ».
+ */
+export function assemblyMapToGrch37(chr, start, end) {
+  const url = `https://rest.ensembl.org/map/human/GRCh38/${chr}:${start}..${end}:1/GRCh37`
+    + '?content-type=application/json';
+  return fetchJSON(url, { retries: 1, timeout: 8000 });
+}
+
+/**
+ * Séquence de référence **hg19** (GRCh37), bornes incluses — pour vérifier que la
+ * nomenclature hg19 porte les mêmes bases de référence qu'en hg38. UCSC d'abord
+ * (indépendant d'Ensembl, qui a fourni la conversion), puis le serveur GRCh37
+ * d'Ensembl (`Access-Control-Allow-Origin: *`, voir docs/ensembl.md).
+ */
+export async function refSeqHg19(chr, start, end) {
+  try {
+    const u = `https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr${chr}`
+      + `;start=${start - 1};end=${end}`;
+    const r = await fetchJSON(u, { retries: 1, timeout: 8000 });
+    if (r && r.dna) return r.dna.toUpperCase();
+  } catch (e) {
+    // on tente Ensembl GRCh37
+  }
+  const url = `https://grch37.rest.ensembl.org/sequence/region/human/${chr}:${start}..${end}`
+    + '?content-type=application/json';
+  const r2 = await fetchJSON(url, { retries: 1, timeout: 8000 });
+  return r2 && r2.seq ? r2.seq.toUpperCase() : null;
+}
+
 /** Base de référence à une position donnée. */
 export async function refBase(chr, pos) {
   return refSeq(chr, pos, pos);

@@ -282,6 +282,15 @@ function renderIdentity() {
   const ensNote = ens && ens.matched === 'other' ? t(lang, 'ensOther') : null;
   const ensWait = !ens && isPending('ens');
   const nomen = buildNomenclature(v);
+  const h19 = ctx.hg19 || null;
+  const nomen19 = h19 && h19.hgvs ? buildNomenclature(v, 'hg19', h19.hgvs) : null;
+  const h19Wait = !h19 && isPending('hg19');
+  // Jamais de ligne hg19 sans base de référence vérifiée : sinon « n.a. », et la
+  // raison en note (voir liftGenomicHgvs, js/variant.js).
+  let row19;
+  if (nomen19) row19 = withNote(nomen19, t(lang, 'hg19Checked'));
+  else if (h19Wait) row19 = waitText();
+  else row19 = withNote(NA, h19 && h19.reason ? t(lang, `hg19_${h19.reason}`) : null);
 
   // La ligne du gène porte l'étiquette Epi2Diag quand le gène en a une : c'est une
   // propriété du gène, elle se lit donc à côté de son nom.
@@ -324,6 +333,10 @@ function renderIdentity() {
     // En dernier, la ligne que le compte rendu recopie telle quelle : c'est aussi
     // la première ligne du commentaire (voir buildNomenclature, js/comment.js).
     [t(lang, 'nomenclature'), nomen, 'mono', nomen],
+    // La même ligne en hg19, juste en dessous : seule la position génomique change.
+    // « … » tant que la conversion et le contrôle de la référence ne sont pas finis.
+    [t(lang, 'nomenclature19'), row19,
+      nomen19 ? 'mono' : (h19Wait ? 'na pending' : 'na'), nomen19],
   ]);
   $('copyIdBtn').disabled = false;
 }
@@ -862,7 +875,7 @@ function currentClass() {
 const SOURCE_LABELS = {
   mv: 'MyVariant', g4: 'gnomAD', splice: 'SpliceAI', iv: 'InterVar',
   gene: 'genenames', phenotypes: 'Monarch', struct: 'UCSC', mobi: 'MobiDetails',
-  ens: 'Ensembl',
+  ens: 'Ensembl', hg19: 'Ensembl (hg19)',
 };
 
 function pendingLabels(keys = ctx.pending) {
