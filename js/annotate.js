@@ -495,7 +495,8 @@ function assemble(variant, out, errors, pending) {
     phenotypes,
     structure: struct,
     ensembl: out.ens || null,
-    genomicHgvs19: out.hg19 || null,
+    // { hgvs, reason } : nomenclature hg19 vérifiée, ou la raison de son absence.
+    hg19: out.hg19 || null,
     mobiDetailsId: out.mobi || null,
     rsid: variant.rsid || (out.g4 && get(out.g4, 'data.variant.rsids') ? first(get(out.g4, 'data.variant.rsids')) : null)
       || first(get(mv, 'dbsnp.rsid')) || null,
@@ -555,7 +556,8 @@ export async function annotate(variant, {
     // MANE Select — l'ENST apparié est déjà dans la réponse VEP — et un second appel à
     // VEP sinon (voir ensemblTranscript, js/variant.js).
     ens: () => ensemblTranscript(variant),
-    // Coordonnées hg19, pour la seule nomenclature complète hg19 de l'encart.
+    // Coordonnées hg19, base de référence vérifiée, pour la seule nomenclature
+    // complète hg19 de l'encart.
     hg19: () => hg19GenomicHgvs(variant.genomicHgvs),
     mobi: () => (mobiKey && variant.hgvsc ? mobiDetailsId(variant.hgvsc, mobiKey) : Promise.resolve(null)),
   };
