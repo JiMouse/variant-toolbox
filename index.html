@@ -92,7 +92,12 @@
              ensemble — c., p. et g., une par ligne et chacune libellée. -->
         <div class="panel-head">
           <h2 data-i18n="identity"></h2>
-          <button type="button" id="copyIdBtn" class="ghost" data-i18n="copyHgvs"></button>
+          <!-- Le lien de partage reprend la saisie, la classe et la langue : la barre
+               d'adresse les porte aussi dès l'analyse lancée (voir syncUrl, js/app.js). -->
+          <div class="row">
+            <button type="button" id="shareBtn" class="ghost" data-i18n="shareLink"></button>
+            <button type="button" id="copyIdBtn" class="ghost" data-i18n="copyHgvs"></button>
+          </div>
         </div>
         <dl id="identity" class="kv"></dl>
       </section>
