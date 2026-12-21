@@ -25,6 +25,36 @@ const store = {
 let lang = initialLang();
 let ctx = null;        // dernier résultat d'annotate()
 let busy = false;
+let sharedQuery = ''; // saisie de la dernière analyse lancée : ce que le lien partage
+
+/* ---------- partage par l'URL ---------- */
+
+/**
+ * Lien qui rouvre la variation analysée : la saisie telle que tapée (le même
+ * transcrit sera retenu), la classe cochée et la langue. Lu au démarrage — voir
+ * « Partage d'un variant par l'URL » en fin de fichier.
+ */
+function shareUrl() {
+  const url = new URL(location.href);
+  url.hash = '';
+  url.search = '';
+  if (sharedQuery) {
+    const cls = document.querySelector('input[name=vclass]:checked');
+    url.searchParams.set('v', sharedQuery);
+    if (cls) url.searchParams.set('class', cls.value);
+    url.searchParams.set('lang', lang);
+  }
+  return url.toString();
+}
+
+/**
+ * La barre d'adresse suit la variation affichée : un rechargement ou un lien copié
+ * depuis le navigateur rouvre la même analyse. `replaceState` plutôt que
+ * `pushState` : l'historique ne s'allonge pas d'une entrée par recherche.
+ */
+function syncUrl() {
+  try { history.replaceState(null, '', shareUrl()); } catch (e) { /* file:// */ }
+}
 
 /* ---------- langue ---------- */
 
@@ -37,6 +67,7 @@ function applyLang() {
   });
   $('variantInput').placeholder = t(lang, 'inputPlaceholder');
   $('copyIdBtn').title = t(lang, 'copyHgvsTitle');
+  $('shareBtn').title = t(lang, 'shareLinkTitle');
   $('copyAcmgBtn').title = t(lang, 'acmgCopyTitle');
   $('footNote').textContent = lang === 'fr'
     ? 'Aucune donnée patient n’est transmise : seules les coordonnées de la variation sont envoyées aux services interrogés.'
@@ -339,6 +370,7 @@ function renderIdentity() {
       nomen19 ? 'mono' : (h19Wait ? 'na pending' : 'na'), nomen19],
   ]);
   $('copyIdBtn').disabled = false;
+  $('shareBtn').disabled = !sharedQuery;
 }
 
 function renderNumbers() {
@@ -941,6 +973,7 @@ function clearResults() {
   $('comment').value = '';
   $('comment').classList.remove('awaiting');
   $('copyIdBtn').disabled = true;
+  $('shareBtn').disabled = true;
   $('copyBtn').disabled = true;
   $('copyAcmgBtn').disabled = true;
   $('regenBtn').disabled = true;
@@ -1020,6 +1053,8 @@ async function run() {
   const parsed = parseInput(query);
   if (parsed.kind === 'empty') { message(t(lang, 'errEmpty'), 'error'); return; }
   if (parsed.kind === 'unknown') { message(t(lang, 'errUnknown'), 'error'); return; }
+  sharedQuery = query;
+  syncUrl();
 
   setBusy(true);
   message('');
@@ -1174,6 +1209,7 @@ $('langToggle').addEventListener('click', () => {
   lang = lang === 'fr' ? 'en' : 'fr';
   store.set('vt.lang', lang);
   applyLang();
+  if (sharedQuery) syncUrl();
 });
 
 $('settingsToggle').addEventListener('click', () => {
@@ -1205,7 +1241,10 @@ $('gnomadVersion').addEventListener('change', () => {
 
 // L'étiquette Epi2Diag ne dit « le projet recherche des échantillons de classe 4 ou 5 »
 // qu'en face d'une classe 4 ou 5 : l'identité se redessine donc avec le commentaire.
-$('classGroup').addEventListener('change', () => { if (ctx) { renderIdentity(); renderComment(); } });
+$('classGroup').addEventListener('change', () => {
+  if (sharedQuery) syncUrl();
+  if (ctx) { renderIdentity(); renderComment(); }
+});
 $('regenBtn').addEventListener('click', () => { if (ctx) renderComment(); });
 
 /**
@@ -1238,6 +1277,9 @@ $('copyAcmgBtn').addEventListener('click', () => {
   // autre chose que ce que le biologiste a sous les yeux.
   const picked = acmgRows.filter((r) => acmgChecked.get(r.code));
   copyToClipboard(acmgText(picked), $('copyAcmgBtn'), t(lang, 'acmgCopy'), t(lang, 'copied'));
+});
+$('shareBtn').addEventListener('click', () => {
+  if (sharedQuery) copyToClipboard(shareUrl(), $('shareBtn'), t(lang, 'shareLink'), t(lang, 'copied'));
 });
 $('copyIdBtn').addEventListener('click', () => {
   // Exactement la valeur du bouton ⧉ de la ligne « Nomenclature complète » : la

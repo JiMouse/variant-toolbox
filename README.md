@@ -42,7 +42,9 @@ façon.
 Le commentaire suit la langue de l'interface.
 
 On peut aussi partager une variation par l'URL :
-`?v=chr17-7675088-C-T&class=5&lang=fr`
+`?v=chr17-7675088-C-T&class=5&lang=fr`. La barre d'adresse prend cette forme dès
+qu'une analyse est lancée (et suit la classe et la langue), et le bouton
+**Copier le lien** de l'encadré *Identité de la variation* la copie directement.
 
 ## Clés API
 
