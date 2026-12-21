@@ -130,10 +130,13 @@ export function buildLinks(ctx, opts = {}) {
       ? `https://mastermind.genomenon.com/detail?gene=${enc(gene)}&mutation=${enc(`${gene}:${cPart}`)}`
         + '&boolean=true&gene_op=and&mutation_op=and&cnv_op=and&disease_op=or&hpo_op=or&unii_op=or&keyword_op=and'
       : null, 'lit'),
+
+    // — Outils
+    L('exonprimer', 'ExonPrimer batch', 'https://jimouse.github.io/exonprimer-batch/', 'tools'),
   ];
 }
 
 export const LINK_GROUPS = {
-  fr: { gene: 'Gène et maladie', variant: 'Variation', pop: 'Populations', pred: 'Prédiction et annotation', lit: 'Littérature' },
-  en: { gene: 'Gene and disease', variant: 'Variant', pop: 'Populations', pred: 'Prediction and annotation', lit: 'Literature' },
+  fr: { gene: 'Gène et maladie', variant: 'Variation', pop: 'Populations', pred: 'Prédiction et annotation', lit: 'Littérature', tools: 'Outils' },
+  en: { gene: 'Gene and disease', variant: 'Variant', pop: 'Populations', pred: 'Prediction and annotation', lit: 'Literature', tools: 'Tools' },
 };
