@@ -1267,7 +1267,20 @@ $('langToggle').addEventListener('click', () => {
 $('settingsToggle').addEventListener('click', () => {
   const p = $('settings');
   p.hidden = !p.hidden;
-  if (!p.hidden) $('omimKey').focus();
+  if (!p.hidden) $('themeSelect').focus();
+});
+
+// Appliqué et mémorisé dès le choix. « Automatique » efface l'attribut : c'est la feuille
+// de style qui suit alors le système, y compris s'il change en cours de route.
+$('themeSelect').addEventListener('change', () => {
+  const theme = $('themeSelect').value;
+  if (theme === 'auto') {
+    store.del('vt.theme');
+    delete document.documentElement.dataset.theme;
+  } else {
+    store.set('vt.theme', theme);
+    document.documentElement.dataset.theme = theme;
+  }
 });
 
 $('saveKeys').addEventListener('click', () => {
@@ -1363,6 +1376,8 @@ Object.entries(DEFGEN_BUTTONS).forEach(([genome, id]) => {
 
 /* ---------- démarrage ---------- */
 
+// Le thème est déjà posé par le script de l'en-tête (index.html) : on n'en montre que le choix.
+$('themeSelect').value = document.documentElement.dataset.theme || 'auto';
 $('omimKey').value = store.get('vt.omimKey');
 $('mobiKey').value = store.get('vt.mobiKey');
 $('gnomadVersion').value = store.get('vt.gnomadVersion', 'v4.1');

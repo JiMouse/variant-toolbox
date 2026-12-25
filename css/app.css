@@ -14,8 +14,10 @@
   color-scheme: light;
 }
 
+/* Sombre : quand le système le demande, sauf thème clair choisi dans les paramètres…
+   Les deux blocs portent les mêmes valeurs : modifier l'un, c'est modifier l'autre. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #15181c;
     --panel: #1d2127;
     --ink: #e8eaed;
@@ -29,6 +31,22 @@
     --warn-bg: #332a14;
     color-scheme: dark;
   }
+}
+
+/* … ou quand il est choisi, quel que soit le système. */
+:root[data-theme="dark"] {
+  --bg: #15181c;
+  --panel: #1d2127;
+  --ink: #e8eaed;
+  --muted: #9aa4b0;
+  --line: #2f353d;
+  --accent: #5a9fd8;
+  --accent-ink: #0f1216;
+  --del: #ef6a5c;
+  --tol: #4fc083;
+  --warn: #e0b355;
+  --warn-bg: #332a14;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -60,6 +78,7 @@ h1, h2, h3 { line-height: 1.25; }
 .topbar-actions { display: flex; gap: 8px; }
 
 main, footer, .settings { max-width: 1180px; margin: 0 auto; }
+.settings:not([hidden]) { display: grid; gap: 14px; }
 
 footer {
   padding-block: 20px;

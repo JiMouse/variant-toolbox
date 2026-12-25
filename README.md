@@ -44,6 +44,9 @@ façon.
 **Langue** : détectée depuis le navigateur, bouton FR/EN, choix mémorisé.
 Le commentaire suit la langue de l'interface.
 
+**Thème** : automatique (celui du système), clair ou sombre, au choix dans le panneau
+**Paramètres**. Le choix est appliqué aussitôt et mémorisé dans le navigateur.
+
 On peut aussi partager une variation par l'URL :
 `?v=chr17-7675088-C-T&class=5&lang=fr`. La barre d'adresse prend cette forme dès
 qu'une analyse est lancée (et suit la classe et la langue), et le bouton
@@ -51,7 +54,7 @@ qu'une analyse est lancée (et suit la classe et la langue), et le bouton
 
 ## Clés API
 
-Saisies dans le panneau **Clés API**, stockées **uniquement dans le navigateur**
+Saisies dans le panneau **Paramètres**, stockées **uniquement dans le navigateur**
 (`localStorage`) et jamais dans le dépôt.
 
 | Clé | Avec la clé | Sans la clé |
@@ -605,7 +608,7 @@ reste « discordants » (MTHFR `c.665C>T`).
 
 **Différences de fond à connaître** :
 - La macro écrivait la fréquence depuis **gnomAD v2.1.1**. Ici le commentaire utilise
-  **v4.1** par défaut ; le sélecteur du panneau *Clés API* permet de repasser en
+  **v4.1** par défaut ; le sélecteur du panneau *Paramètres* permet de repasser en
   v2.1.1 pour reproduire exactement une ancienne sortie. Les deux versions sont
   toujours affichées dans le tableau.
 - Sans clé OMIM, la liste des phénotypes vient de Monarch : l'ordre n'est pas celui
