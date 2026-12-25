@@ -232,6 +232,30 @@ omet, VariantValidator les écrit : la forme est posée en un seul endroit
 (`predictedProtein`, `js/util.js`), pour que l'encart, la nomenclature complète et le
 commentaire ne divergent pas. `p.?` — effet protéique indéterminé — reste nu.
 
+## Export DEFGEN
+
+Sous l'encart **Identité de la variation**, deux boutons **Export DEFGEN (hg38)** et
+**(hg19)** téléchargent la variation dans le fichier CSV que propose MobiDetails sur ses
+fiches : mêmes 25 colonnes, même ordre, même séparateur (`;`), même nom de fichier
+(`hg38-17-7675088C-T.csv`). Ici, ni clé ni variation déjà créée dans MobiDetails : le
+fichier est écrit par le navigateur sur les données affichées (`js/defgen.js`).
+
+| Colonnes | Contenu |
+|---|---|
+| `GENE`, `NM`, `ENST` | gène, transcrit retenu, transcrit Ensembl équivalent (sans version, comme MobiDetails) |
+| `VARIANT`, `VARIANT_C`, `VARIANT_P` | `NM_000546.6:c.524G>A`, `c.524G>A`, `p.(Arg175His)` — `p.(?)` sans effet protéique connu |
+| `CHROMOSOME`, `POSITION_GENOMIQUE`, `GENOME_REFERENCE`, `NOMENCLATURE_HGVS` | position VCF et nomenclature g. dans l'assemblage choisi |
+| `RS`, `LOCALISATION` | rsid, `exon 5` ou `intron 4` |
+| `CONSEQUENCES` | effet **protéique**, dans le vocabulaire de MobiDetails : `missense`, `nonsense`, `frameshift`, `silent`, `inframe deletion`… ; `unknown` pour une variation intronique, d'épissage ou d'UTR |
+| les douze autres | vides, comme chez MobiDetails |
+
+`CLASSESUR5` reste donc **vide**, même quand une classe est cochée : c'est dans DEFGEN
+qu'elle se pose.
+
+Les boutons attendent les sources qui remplissent une colonne (ENST, rsid, hg19). Le
+fichier hg19 n'existe que si la nomenclature hg19 est vérifiée ; sinon le bouton reste
+inactif et son infobulle en donne la raison.
+
 ## Seuils
 
 Ceux de la macro : CADD > 15, REVEL > 0,5, SpliceAI > 0,5, GERP ≥ 2 = conservé,
@@ -605,6 +629,7 @@ reste « discordants » (MTHFR `c.665C>T`).
 node tools/test-comment.mjs                                     # commentaire, sans réseau
 node tools/test-structure.mjs                                   # géométrie exonique, sans réseau
 node tools/test-episignatures.mjs                               # liste Epi2Diag, sans réseau
+node tools/test-defgen.mjs                                      # export DEFGEN, sans réseau
 node tools/validate.mjs "chr17-7675088-C-T:5"
 node tools/validate.mjs --lang en --links "NM_000546.6:c.524G>A:4"
 node tools/validate.mjs --gnomad v2.1.1 "chr17-7675088-C-T:5"   # comme la macro
@@ -636,6 +661,7 @@ js/variant.js       saisie → variation normalisée (VEP)
 js/annotate.js      chiffres et seuils
 js/comment.js       commentaire FR/EN
 js/links.js         liens
+js/defgen.js        export CSV pour DEFGEN, au format de MobiDetails
 js/structure.js     structure exonique et distance aux jonctions
 js/episignatures.js liste Epi2Diag : quels gènes ont une épisignature exploitable
 js/schema.js        les deux schémas SVG
@@ -645,6 +671,7 @@ tools/validate.mjs  chaîne complète en ligne de commande
 tools/test-comment.mjs  tests du commentaire, sans réseau
 tools/test-structure.mjs  tests de la géométrie exonique, sans réseau
 tools/test-episignatures.mjs  tests de la liste Epi2Diag, sans réseau
+tools/test-defgen.mjs  tests de l'export DEFGEN, sans réseau
 docs/cors.md        tests CORS
 docs/ensembl.md     choix de l'endpoint VEP et solutions de repli
 docs/validation.md  vérifications

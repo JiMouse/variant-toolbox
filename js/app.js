@@ -1,10 +1,11 @@
 // Câblage de l'interface : saisie → chiffres → liens → commentaire, en FR ou EN.
 
-import { normalize, parseInput } from './variant.js';
+import { normalize, parseInput, HG19_FLANK } from './variant.js';
 import { annotate, chargeMaladiesFr, DEL, TOL } from './annotate.js';
 import { buildComment, buildNomenclature, varTypeLabel } from './comment.js';
 import { buildAcmg, acmgText, TO_SPECIFY } from './acmg.js';
 import { buildLinks, LINK_GROUPS, clinvarUrl, uniprotDomainsUrl } from './links.js';
+import { buildDefgen, defgenPending } from './defgen.js';
 import { geneSchema, zoomSchema } from './schema.js';
 import { intronBounds, exonSkipping } from './structure.js';
 import {
@@ -371,6 +372,28 @@ function renderIdentity() {
   ]);
   $('copyIdBtn').disabled = false;
   $('shareBtn').disabled = !sharedQuery;
+}
+
+/** Les deux boutons d'export DEFGEN, un par assemblage, comme sur MobiDetails. */
+const DEFGEN_BUTTONS = { hg38: 'defgenHg38Btn', hg19: 'defgenHg19Btn' };
+
+/**
+ * État des boutons d'export : inactifs tant qu'une colonne du fichier peut encore se
+ * remplir, puis quand le fichier ne peut pas être établi — l'infobulle dit lequel des
+ * deux, et en hg19 la raison déjà affichée sur la ligne de nomenclature.
+ */
+function renderDefgen() {
+  for (const [genome, id] of Object.entries(DEFGEN_BUTTONS)) {
+    const b = $(id);
+    const waiting = defgenPending(ctx, genome);
+    const file = waiting.length ? null : buildDefgen(ctx, genome, HG19_FLANK);
+    const why19 = genome === 'hg19' && ctx.hg19 && ctx.hg19.reason;
+    b.textContent = t(lang, 'defgenExport', { genome });
+    b.disabled = !file;
+    if (waiting.length) b.title = t(lang, 'waitingFor', { src: pendingLabels(waiting) });
+    else if (file) b.title = t(lang, 'defgenTitle', { genome });
+    else b.title = why19 ? t(lang, `hg19_${why19}`) : t(lang, 'defgenNone', { genome });
+  }
 }
 
 function renderNumbers() {
@@ -952,6 +975,7 @@ function renderComment() {
 
 function render() {
   renderIdentity();
+  renderDefgen();
   renderStructure();
   renderNumbers();
   renderPredictions();
@@ -985,6 +1009,7 @@ function clearResults() {
   $('comment').classList.remove('awaiting');
   $('copyIdBtn').disabled = true;
   $('shareBtn').disabled = true;
+  Object.values(DEFGEN_BUTTONS).forEach((id) => { $(id).disabled = true; });
   $('copyBtn').disabled = true;
   $('copyAcmgBtn').disabled = true;
   $('regenBtn').disabled = true;
@@ -1301,6 +1326,26 @@ $('copyIdBtn').addEventListener('click', () => {
   if (ctx && ctx.variant) {
     copyToClipboard(buildNomenclature(ctx.variant), $('copyIdBtn'), t(lang, 'copyHgvs'), t(lang, 'copied'));
   }
+});
+
+/** Remet un fichier texte au navigateur, sans passer par un serveur. */
+function downloadText(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  // Révoquée plus tard : certains navigateurs lisent l'URL après le clic.
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+Object.entries(DEFGEN_BUTTONS).forEach(([genome, id]) => {
+  $(id).addEventListener('click', () => {
+    const file = ctx && buildDefgen(ctx, genome, HG19_FLANK);
+    if (file) downloadText(file.name, file.content, 'text/csv;charset=utf-8');
+  });
 });
 
 /* ---------- démarrage ---------- */

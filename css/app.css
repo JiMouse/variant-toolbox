@@ -154,6 +154,7 @@ button.lang { font-variant-numeric: tabular-nums; min-width: 52px; }
 button[disabled] { opacity: 0.55; cursor: default; }
 
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row.defgen { margin-top: 14px; }
 .status { color: var(--tol); font-size: 14px; }
 
 .message {
