@@ -16,6 +16,9 @@ Page statique, sans étape de build, hébergée sur GitHub Pages.
    - HGVS génomique hg38 — `chr1:g.11117005T>A` (`1:g.…` et l'accession RefSeq
      `NC_000001.11:g.…` fonctionnent aussi) ;
    - gène + nomenclature, sans transcrit — `MTHFR:c.665C>T`.
+
+   Cinq **exemples cliquables**, sous le champ, couvrent ces quatre formes : un clic
+   remplit la saisie et lance l'analyse, sans changer la classe cochée.
 2. Choisir la classe (3, 4 ou 5).
 3. **Analyser.** Les chiffres, les liens et le commentaire s'affichent ;
    le bouton **Copier** du commentaire met celui-ci dans le presse-papier, et chaque
