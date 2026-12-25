@@ -103,7 +103,7 @@ export function buildConservation(mv) {
 export function buildDomain(mv) {
   const d = first(get(mv, 'dbnsfp.interpro.domain'));
   if (!d) return null;
-  return String(d).split('|')[0].trim() || null;
+  return first(String(d).split('|').map((x) => x.trim()));
 }
 
 const SIG_ORDER = ['pathogenic', 'likely pathogenic', 'uncertain significance', 'likely benign', 'benign'];
