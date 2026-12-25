@@ -105,11 +105,11 @@ function skipClause(skip, lang) {
  * Sur une maladie dominante, un hétérozygote de gnomAD ne dit presque rien (pénétrance,
  * âge de début) ; un **homozygote** sur une maladie récessive, lui, est l'observation
  * que BS2 décrit. Le mode de transmission vient d'OMIM ou de Monarch (voir
- * `buildPhenotypes`).
+ * `buildPhenotypes`) ; une maladie qui en a plusieurs compte si l'un d'eux est récessif.
  */
 function recessive(phenotypes) {
   const list = (phenotypes && phenotypes.phenotypes) || [];
-  return list.some((p) => p.inheritance === 'AR' || p.inheritance === 'XLR');
+  return list.some((p) => (p.inheritances || [p.inheritance]).some((c) => c === 'AR' || c === 'XLR'));
 }
 
 /**

@@ -682,7 +682,8 @@ function renderPhenotypes() {
   ul.className = 'phenos';
   list.forEach((p) => {
     const li = document.createElement('li');
-    li.textContent = `${(lang === 'fr' && p.nameFr) || p.name}${p.mim ? ` (MIM #${p.mim})` : ''}${p.inheritance ? ` — ${p.inheritance}` : ''}`;
+    const modes = p.inheritance || (p.inheritances || []).join(' / ');
+    li.textContent = `${(lang === 'fr' && p.nameFr) || p.name}${p.mim ? ` (MIM #${p.mim})` : ''}${modes ? ` — ${modes}` : ''}`;
     if (lang === 'fr' && p.sourceFr === 'traduction') {
       const note = document.createElement('small');
       note.className = 'help';

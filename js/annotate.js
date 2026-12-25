@@ -284,24 +284,44 @@ export async function buildPhenotypes({ hgncId, geneMim, omimKey, maxPhenotypes 
   const out = unique.map((it, i) => ({
     name: it.object_label,
     mim: mimFromAssoc[i] || (entities[i] && entities[i].mim) || null,
-    inheritance: inheritance[it.object] || (entities[i] && entities[i].inheritance) || null,
+    ...(inheritance[it.object]
+      || { inheritance: (entities[i] && entities[i].inheritance) || null }),
     mondo: it.object,
   }));
   return { source: 'Monarch', phenotypes: out };
 }
 
-/** Mode de transmission de toutes les maladies en un appel ({ 'MONDO:…': 'AD' }). */
+/**
+ * Modes de transmission par maladie : { 'MONDO:…': { inheritance: 'AD', inheritances: ['AD'] } }.
+ *
+ * `inheritance` reste nul quand Monarch en donne plusieurs (la rétinite pigmentaire est
+ * AD, AR ou liée à l'X) : en retenir un au hasard écrirait une erreur dans le commentaire.
+ */
+export function inheritanceModes(items) {
+  const map = {};
+  for (const it of items || []) {
+    // Une maladie porte plusieurs termes HPO (« mosaïcisme somatique » à côté de
+    // « autosomique dominant ») : on ne retient que ceux de la table de transmission.
+    const code = INHERITANCE_HPO[it.object];
+    if (!code) continue;
+    const m = map[it.subject] || (map[it.subject] = { inheritance: null, inheritances: [] });
+    if (!m.inheritances.includes(code)) m.inheritances.push(code);
+  }
+  for (const m of Object.values(map)) {
+    // « liée à l'X » sans précision n'ajoute rien à « récessive liée à l'X ».
+    if (m.inheritances.some((c) => c === 'XLR' || c === 'XLD')) {
+      m.inheritances = m.inheritances.filter((c) => c !== 'XL');
+    }
+    if (m.inheritances.length === 1) [m.inheritance] = m.inheritances;
+  }
+  return map;
+}
+
+/** Modes de transmission de toutes les maladies en un appel. */
 async function inheritanceMap(mondoIds) {
   try {
     const r = await monarchInheritance(mondoIds);
-    const map = {};
-    for (const it of (r && r.items) || []) {
-      // Une maladie porte plusieurs termes HPO (« mosaïcisme somatique » à côté de
-      // « autosomique dominant ») : on ne retient que ceux de la table de transmission.
-      const code = INHERITANCE_HPO[it.object];
-      if (code && !map[it.subject]) map[it.subject] = code;
-    }
-    return map;
+    return inheritanceModes(r && r.items);
   } catch (e) {
     return {}; // transmission inconnue : le commentaire l'omet, comme avant
   }
