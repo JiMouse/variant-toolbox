@@ -1,7 +1,7 @@
 // Câblage de l'interface : saisie → chiffres → liens → commentaire, en FR ou EN.
 
 import { normalize, parseInput } from './variant.js';
-import { annotate, DEL, TOL } from './annotate.js';
+import { annotate, chargeMaladiesFr, DEL, TOL } from './annotate.js';
 import { buildComment, buildNomenclature, varTypeLabel } from './comment.js';
 import { buildAcmg, acmgText, TO_SPECIFY } from './acmg.js';
 import { buildLinks, LINK_GROUPS, clinvarUrl, uniprotDomainsUrl } from './links.js';
@@ -682,7 +682,13 @@ function renderPhenotypes() {
   ul.className = 'phenos';
   list.forEach((p) => {
     const li = document.createElement('li');
-    li.textContent = `${p.name}${p.mim ? ` (MIM #${p.mim})` : ''}${p.inheritance ? ` — ${p.inheritance}` : ''}`;
+    li.textContent = `${(lang === 'fr' && p.nameFr) || p.name}${p.mim ? ` (MIM #${p.mim})` : ''}${p.inheritance ? ` — ${p.inheritance}` : ''}`;
+    if (lang === 'fr' && p.sourceFr === 'traduction') {
+      const note = document.createElement('small');
+      note.className = 'help';
+      note.textContent = ` (${t(lang, 'phenoUnreviewed')})`;
+      li.append(note);
+    }
     ul.append(li);
   });
   box.append(src, ul);
@@ -1199,6 +1205,9 @@ function warmUp() {
     document.head.append(l);
   }
 }
+
+// Un échec est sans conséquence ici : l'analyse réessaie, puis garde les noms anglais.
+chargeMaladiesFr().catch(() => {});
 
 $('variantInput').addEventListener('focus', warmUp, { once: true });
 $('variantInput').addEventListener('input', warmUp, { once: true });

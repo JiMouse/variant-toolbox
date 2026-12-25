@@ -343,12 +343,19 @@ export function buildComment(ctx, opts = {}) {
   // 9 — Phénotypes.
   const phenos = (ctx.phenotypes && ctx.phenotypes.phenotypes) || [];
   if (phenos.length) {
+    const vues = new Set(); // une description partagée par plusieurs MIM n'est écrite qu'une fois
     const items = phenos.map((p) => {
+      const name = (lang === 'fr' && p.nameFr) || p.name;
       const inh = p.inheritance ? INHERITANCE[lang][p.inheritance] || p.inheritance : null;
-      if (p.mim && inh) return fill(t.phenoItem, { name: p.name, mim: p.mim, inh });
-      if (p.mim) return fill(t.phenoItemNoInh, { name: p.name, mim: p.mim });
-      if (inh) return fill(t.phenoItemNoMim, { name: p.name, inh });
-      return fill(t.phenoItemBare, { name: p.name });
+      if (p.mim && inh) return fill(t.phenoItem, { name, mim: p.mim, inh });
+      if (p.mim) return fill(t.phenoItemNoInh, { name, mim: p.mim });
+      if (inh) return fill(t.phenoItemNoMim, { name, inh });
+      return fill(t.phenoItemBare, { name });
+    }).map((item, i) => {
+      const d = lang === 'fr' ? phenos[i].description : null;
+      if (!d || vues.has(d)) return item;
+      vues.add(d);
+      return `${item} ${d}`;
     });
     lines.push('');
     lines.push(t.phenoLead);

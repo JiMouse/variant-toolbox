@@ -212,6 +212,24 @@ const INHERITANCE_HPO = {
   'HP:0010985': 'AD',
 };
 
+const MALADIES_FR = 'https://jimouse.github.io/maladies-genes-fr/maladies-genes-fr.js';
+
+/** Charge la base des noms français. L'appli l'appelle dès l'ouverture, pour ne pas retarder l'analyse. */
+export async function chargeMaladiesFr() {
+  const module = await import(MALADIES_FR);
+  return { base: await module.charger(), franciser: module.franciser };
+}
+
+/** Nom français et description Orphanet, par MIM. Base injoignable : les noms anglais restent. */
+async function francise(resultat) {
+  try {
+    const { base, franciser } = await chargeMaladiesFr();
+    return { ...resultat, phenotypes: franciser(base, resultat.phenotypes) };
+  } catch (e) {
+    return resultat;
+  }
+}
+
 /** Phénotypes : OMIM si une clé est fournie et passe, sinon Monarch (nom + MIM + transmission). */
 export async function buildPhenotypes({ hgncId, geneMim, omimKey, maxPhenotypes = 12 }) {
   if (omimKey && geneMim) {
@@ -529,7 +547,7 @@ export async function annotate(variant, {
     geneMim: g.mim,
     omimKey,
     maxPhenotypes,
-  }));
+  })).then(francise);
 
   const tasks = {
     mv: () => myVariant(variant.myVariantId),
