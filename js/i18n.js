@@ -152,6 +152,7 @@ export const UI = {
     pendingTitle: 'en attente de la source',
     phenotypesPending: 'Interrogation de Monarch…',
     phenoUnreviewed: 'traduction non relue',
+    phenoRepeated: 'déjà citée, omise du commentaire',
     commentPending: 'Le commentaire est rédigé quand toutes les sources ont répondu — '
       + 'une version partielle annoncerait des absences non vérifiées.\n\nEn attente de : {src}',
     waitingFor: 'en attente : {src}',
@@ -480,6 +481,7 @@ export const UI = {
     pendingTitle: 'waiting for the source',
     phenotypesPending: 'Querying Monarch…',
     phenoUnreviewed: 'unreviewed translation',
+    phenoRepeated: 'already listed, left out of the comment',
     commentPending: 'The comment is written once every source has answered — '
       + 'a partial version would state absences that have not been checked.\n\nWaiting for: {src}',
     waitingFor: 'waiting: {src}',

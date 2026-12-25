@@ -220,7 +220,7 @@ export async function chargeMaladiesFr() {
   return { base: await module.charger(), franciser: module.franciser };
 }
 
-/** Nom français et description Orphanet, par MIM. Base injoignable : les noms anglais restent. */
+/** Nom français et description Orphanet, par MIM ou identifiant Mondo. Base injoignable : les noms anglais restent. */
 async function francise(resultat) {
   try {
     const { base, franciser } = await chargeMaladiesFr();

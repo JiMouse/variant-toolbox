@@ -219,6 +219,14 @@ const frCtx = ctx({
 contains('phéno nom français', fr(frCtx),
   'Rétinite pigmentaire 11 (MIM #600138) de transmission autosomique dominante. Dystrophie rétinienne.');
 check('phéno description non répétée', fr(frCtx).split('Dystrophie rétinienne.').length - 1, 1);
+// Une maladie sans MIM déjà décrite par une autre ligne : omise en français, gardée en anglais.
+const doublon = ctx({ phenotypes: { source: 'Monarch', phenotypes: [
+  { name: 'CBAVD from CFTR', mim: '277180', nameFr: 'Agénésie des canaux déférents' },
+  { name: 'CBAVD', mim: null, nameFr: 'Absence des canaux déférents', repete: true },
+] } });
+contains('phéno répété omis', fr(doublon), 'Absence des canaux déférents', false);
+contains('phéno cité une fois', fr(doublon), 'Agénésie des canaux déférents (MIM #277180).');
+contains('phéno EN non filtré', en(doublon), 'CBAVD.');
 contains('phéno EN garde le nom anglais', en(frCtx), 'retinitis pigmentosa 11 (MIM #600138)');
 contains('phéno EN sans description', en(frCtx), 'Dystrophie', false);
 contains('phéno EN', en(phenoCtx), 'Li-Fraumeni syndrome (MIM #151623), autosomal dominant inheritance.');

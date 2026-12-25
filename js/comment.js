@@ -341,7 +341,9 @@ export function buildComment(ctx, opts = {}) {
   }
 
   // 9 — Phénotypes.
-  const phenos = (ctx.phenotypes && ctx.phenotypes.phenotypes) || [];
+  // En français, une maladie sans MIM déjà décrite par une autre ligne n'est pas répétée.
+  const phenos = ((ctx.phenotypes && ctx.phenotypes.phenotypes) || [])
+    .filter((p) => !(lang === 'fr' && p.repete));
   if (phenos.length) {
     const vues = new Set(); // une description partagée par plusieurs MIM n'est écrite qu'une fois
     const items = phenos.map((p) => {
