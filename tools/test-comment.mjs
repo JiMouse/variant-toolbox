@@ -10,8 +10,8 @@ import { UI } from '../js/i18n.js';
 import { ensemblTranscript, liftGenomicHgvs, HG19_FLANK, maneSelectOf, parseInput, pickManeRows, soTerms } from '../js/variant.js';
 import { buildNomenclature } from '../js/comment.js';
 import { buildAcmg, acmgCodes, acmgText, TO_SPECIFY } from '../js/acmg.js';
-import { buildVarTypeCheck, inheritanceModes } from '../js/annotate.js';
-import { hedge, predictedProtein } from '../js/util.js';
+import { buildDomain, buildVarTypeCheck, inheritanceModes } from '../js/annotate.js';
+import { distinct, first, hedge, predictedProtein } from '../js/util.js';
 
 let pass = 0;
 let fail = 0;
@@ -171,6 +171,15 @@ contains('jamais de « résidu  au cours »', fr(ctx({
 contains('domaine protéique', fr(ctx()),
   "Elle est localisée au niveau d'un domaine protéique fonctionnel : p53, DNA-binding domain");
 contains('pas de phrase si domaine absent', fr(ctx({ domain: null })), 'domaine protéique', false);
+// Forme réelle de MyVariant sur BRCA1 c.5467+1G>A : « . » précédé d'une espace.
+const interpro = (domain) => buildDomain({ dbnsfp: { interpro: { domain } } });
+check('domaine : « . » avec espace = absent', interpro([' .', ' .', ' .']), null);
+check('domaine : « . » seul = absent', interpro('.'), null);
+check('domaine : « . » sauté, vrai domaine retenu', interpro([' .', ' BRCT domain']), 'BRCT domain');
+check('domaine : premier de la liste « | »', interpro('BRCT domain|Zinc finger'), 'BRCT domain');
+check('domaine : « . » en tête de la liste « | »', interpro('.|BRCT domain'), 'BRCT domain');
+check('valeur 0 conservée', first([0, 1]), 0);
+check('valeurs distinctes sans « . »', distinct([' .', 'A', '.', 'A']).join('/'), 'A');
 
 /* — 8. ClinVar — */
 contains('ClinVar pluriel', fr(ctx({

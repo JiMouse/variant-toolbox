@@ -3,20 +3,27 @@
 
 export const NA = 'n.a.';
 
+/**
+ * Valeur absente d'un champ dbNSFP. « . » y tient lieu de vide, et MyVariant le rend
+ * parfois précédé d'une espace (« . » d'`interpro.domain`) : comparé tel quel, il
+ * passait pour un nom de domaine, jusque dans le commentaire et PM1.
+ */
+function isBlank(x) {
+  return x === null || x === undefined || /^\s*\.?\s*$/.test(String(x));
+}
+
 /** Premier élément non nul d'un scalaire ou d'un tableau (les champs dbNSFP sont souvent des tableaux). */
 export function first(v) {
-  if (v === null || v === undefined) return null;
-  if (!Array.isArray(v)) return v;
+  if (!Array.isArray(v)) return isBlank(v) ? null : v;
   for (const x of v) {
-    if (x !== null && x !== undefined && x !== '.' && x !== '') return x;
+    if (!isBlank(x)) return x;
   }
   return null;
 }
 
 /** Toutes les valeurs distinctes d'un champ scalaire ou tableau (pour signaler les discordances). */
 export function distinct(v) {
-  const arr = (Array.isArray(v) ? v : [v])
-    .filter((x) => x !== null && x !== undefined && x !== '.' && x !== '');
+  const arr = (Array.isArray(v) ? v : [v]).filter((x) => !isBlank(x));
   return [...new Set(arr.map(String))];
 }
 
