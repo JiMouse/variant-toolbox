@@ -684,10 +684,14 @@ function renderPhenotypes() {
     const li = document.createElement('li');
     const modes = p.inheritance || (p.inheritances || []).join(' / ');
     li.textContent = `${(lang === 'fr' && p.nameFr) || p.name}${p.mim ? ` (MIM #${p.mim})` : ''}${modes ? ` — ${modes}` : ''}`;
-    if (lang === 'fr' && p.sourceFr === 'traduction') {
+    const notes = lang !== 'fr' ? [] : [
+      p.sourceFr === 'traduction' && t(lang, 'phenoUnreviewed'),
+      p.repete && t(lang, 'phenoRepeated'),
+    ].filter(Boolean);
+    if (notes.length) {
       const note = document.createElement('small');
       note.className = 'help';
-      note.textContent = ` (${t(lang, 'phenoUnreviewed')})`;
+      note.textContent = ` (${notes.join(', ')})`;
       li.append(note);
     }
     ul.append(li);
