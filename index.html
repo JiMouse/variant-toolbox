@@ -77,6 +77,18 @@
       </div>
     </div>
     <button type="submit" id="submitBtn" class="primary" data-i18n="analyse"></button>
+    <!-- Un clic remplit le champ et lance l'analyse (voir js/app.js). Les cinq exemples
+         couvrent les quatre formes de saisie. -->
+    <div class="examples" role="group" aria-labelledby="examplesLabel">
+      <span class="label" id="examplesLabel" data-i18n="examples"></span>
+      <div class="example-list">
+        <button type="button" class="example" data-example="NM_000546.6:c.524G&gt;A"><code>NM_000546.6:c.524G&gt;A</code><span class="note" data-i18n="exMissense"></span></button>
+        <button type="button" class="example" data-example="NM_000492.4:c.1521_1523del"><code>NM_000492.4:c.1521_1523del</code><span class="note" data-i18n="exInframe"></span></button>
+        <button type="button" class="example" data-example="chr17-43047642-C-T"><code>chr17-43047642-C-T</code><span class="note" data-i18n="exSplice"></span></button>
+        <button type="button" class="example" data-example="chr11:g.5226774G&gt;A"><code>chr11:g.5226774G&gt;A</code><span class="note" data-i18n="exNonsense"></span></button>
+        <button type="button" class="example" data-example="MTHFR:c.665C&gt;T"><code>MTHFR:c.665C&gt;T</code><span class="note" data-i18n="exFrequent"></span></button>
+      </div>
+    </div>
   </form>
 
   <p id="message" class="message" role="status" hidden></p>

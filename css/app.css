@@ -138,6 +138,29 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .classes input:checked + span { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .classes input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+/* Exemples cliquables, sur toute la largeur sous le champ : la saisie telle qu'on la
+   taperait, puis ce qu'elle illustre. */
+.examples { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.example-list { flex: 1 1 320px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.example {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: baseline;
+  max-width: 100%;
+  padding: 5px 10px;
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+}
+.example code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.example:not([disabled]):hover { border-color: var(--accent); }
+
 button {
   font: inherit;
   font-weight: 600;

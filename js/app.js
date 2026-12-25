@@ -26,6 +26,7 @@ const store = {
 let lang = initialLang();
 let ctx = null;        // dernier résultat d'annotate()
 let busy = false;
+const exampleButtons = document.querySelectorAll('[data-example]');
 let sharedQuery = ''; // saisie de la dernière analyse lancée : ce que le lien partage
 
 /* ---------- partage par l'URL ---------- */
@@ -1029,6 +1030,7 @@ function setBusy(on) {
   busy = on;
   $('submitBtn').disabled = on;
   $('submitBtn').textContent = t(lang, on ? 'analysing' : 'analyse');
+  exampleButtons.forEach((b) => { b.disabled = on; });
 }
 
 // Compteur d'avancement : une analyse peut durer quelques secondes, et plus encore
@@ -1243,6 +1245,17 @@ $('variantInput').addEventListener('focus', warmUp, { once: true });
 $('variantInput').addEventListener('input', warmUp, { once: true });
 
 $('queryForm').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+
+// Exemples : la saisie est remplie et analysée d'un clic. La classe cochée n'est pas
+// touchée — une classe 5 posée par un exemple resterait cochée pour la variation
+// suivante, et passerait dans son commentaire.
+exampleButtons.forEach((b) => {
+  b.addEventListener('pointerenter', warmUp, { once: true });
+  b.addEventListener('click', () => {
+    $('variantInput').value = b.dataset.example;
+    run();
+  });
+});
 
 $('langToggle').addEventListener('click', () => {
   lang = lang === 'fr' ? 'en' : 'fr';
