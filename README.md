@@ -583,6 +583,9 @@ reste « discordants » (MTHFR `c.665C>T`).
   toujours affichées dans le tableau.
 - Sans clé OMIM, la liste des phénotypes vient de Monarch : l'ordre n'est pas celui
   d'OMIM et la transmission peut manquer pour certaines entrées.
+- **Plusieurs modes de transmission.** Quand Monarch en donne plusieurs pour une maladie
+  (rétinite pigmentaire : AD, AR et liée à l'X), le commentaire n'en écrit aucun ; le
+  panneau *Phénotypes* les liste tous.
 - **Mode de transmission plus souvent renseigné.** La transmission est lue dans un
   appel Monarch groupé (`predicate=biolink:has_mode_of_inheritance`) et non plus dans
   l'objet `inheritance` d'une fiche `/entity`, souvent vide. Elle est donc trouvée

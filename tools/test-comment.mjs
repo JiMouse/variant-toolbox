@@ -10,7 +10,7 @@ import { UI } from '../js/i18n.js';
 import { ensemblTranscript, liftGenomicHgvs, HG19_FLANK, maneSelectOf, parseInput, pickManeRows, soTerms } from '../js/variant.js';
 import { buildNomenclature } from '../js/comment.js';
 import { buildAcmg, acmgCodes, acmgText, TO_SPECIFY } from '../js/acmg.js';
-import { buildVarTypeCheck } from '../js/annotate.js';
+import { buildVarTypeCheck, inheritanceModes } from '../js/annotate.js';
 import { hedge, predictedProtein } from '../js/util.js';
 
 let pass = 0;
@@ -453,6 +453,24 @@ const homAR = {
   gnomad: { 'v4.1': { ac: 513548, af: 0.3182, hom: 87723 } },
   phenotypes: { source: 'Monarch', phenotypes: [{ name: 'homocystinurie', inheritance: 'AR' }] },
 };
+// Transmission : un seul mode est écrit, plusieurs ne le sont pas (réponse réelle de Monarch).
+const hp = (subject, ...codes) => codes.map((object) => ({ subject, object }));
+const modes = inheritanceModes([
+  ...hp('RP', 'HP:0001419', 'HP:0000007', 'HP:0000006'),
+  ...hp('RP11', 'HP:0003829', 'HP:0000006'),
+  ...hp('XL', 'HP:0001417', 'HP:0001419'),
+  ...hp('PENETRANCE', 'HP:0003829'),
+]);
+check('transmission multiple non tranchée', modes.RP.inheritance, null);
+check('transmission multiple listée', modes.RP.inheritances.join(), 'XLR,AR,AD');
+check('transmission unique', modes.RP11.inheritance, 'AD');
+check("lié à l'X précisé", modes.XL.inheritance, 'XLR');
+check('terme hors transmission', modes.PENETRANCE, undefined);
+const rpCtx = ctx({ phenotypes: { source: 'Monarch', phenotypes: [{ name: 'RP', mim: '268000', ...modes.RP }] } });
+contains('commentaire sans transmission ambiguë', fr(rpCtx), 'RP (MIM #268000).');
+contains('BS2 si un des modes est récessif', facts({
+  ...homAR, phenotypes: { source: 'Monarch', phenotypes: [{ name: 'RP', ...modes.RP }] },
+}), 'BS2');
 contains('BS2 sur une maladie récessive', facts(homAR), 'BS2 — 87723 homozygotes dans gnomAD v4.1');
 check('pas de BS2 sur une maladie dominante', codes({
   ...homAR,

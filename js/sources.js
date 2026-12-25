@@ -312,7 +312,9 @@ export async function genenames(path) {
 export function monarchInheritance(mondoIds) {
   const qs = mondoIds.map((id) => `subject=${encodeURIComponent(id)}`).join('&');
   const url = `https://api.monarchinitiative.org/v3/api/association?${qs}`
-    + '&predicate=biolink%3Ahas_mode_of_inheritance&limit=100';
+    // Sans `direct`, Monarch ajoute toutes les sous-maladies : 111 lignes pour la seule
+    // rétinite pigmentaire, au-delà de la limite, et des modes de transmission perdus.
+    + '&predicate=biolink%3Ahas_mode_of_inheritance&direct=true&limit=500';
   return fetchJSON(url, { retries: 1, timeout: 12000 });
 }
 
