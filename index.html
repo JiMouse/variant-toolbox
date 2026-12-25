@@ -6,6 +6,14 @@
 <title>variant-toolbox</title>
 <meta name="description" content="Annotation de variations et rédaction du commentaire — version web de la ToolBox SNV.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%A7%AC%3C/text%3E%3C/svg%3E">
+<!-- Thème choisi dans les paramètres, posé avant la feuille de style : sans cela, la page
+     s'afficherait un instant dans le thème du système. Sans choix, rien n'est posé. -->
+<script>
+  try {
+    const theme = localStorage.getItem('vt.theme');
+    if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+  } catch (e) { /* mode privé */ }
+</script>
 <link rel="stylesheet" href="css/app.css">
 
 <!-- Résolution DNS anticipée des services interrogés. La première requête vers un
@@ -36,6 +44,14 @@
 </header>
 
 <section id="settings" class="panel settings" hidden>
+  <div class="field">
+    <label for="themeSelect" data-i18n="theme"></label>
+    <select id="themeSelect">
+      <option value="auto" data-i18n="themeAuto"></option>
+      <option value="light" data-i18n="themeLight"></option>
+      <option value="dark" data-i18n="themeDark"></option>
+    </select>
+  </div>
   <p class="help" data-i18n="settingsHelp"></p>
   <div class="field">
     <label for="omimKey" data-i18n="omimKey"></label>
