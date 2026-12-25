@@ -80,6 +80,7 @@ retombe silencieusement sur Monarch.
 | InterVar + critères ACMG | API wInterVar |
 | UniProt, HGNC, MIM du gène, NCBI GeneID | genenames.org (HGNC), repli mygene.info + E-utilities |
 | Phénotypes, MIM, transmission | OMIM (avec clé) ou Monarch |
+| Noms français et descriptions des maladies | [maladies-genes-fr](https://github.com/JiMouse/maladies-genes-fr) (Orphanet, CC BY 4.0, et traductions) ; à défaut, noms anglais |
 | Structure exonique du transcrit (bornes des exons, CDS, brin) | API UCSC, piste `ncbiRefSeq` (hg38) |
 
 Le détail des tests CORS — et la liste de ce qui reste en **lien seul** — est dans

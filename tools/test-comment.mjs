@@ -205,6 +205,22 @@ contains('phéno XLR', fr(phenoCtx), "X thing (MIM #300001) de transmission réc
 contains('phéno sans MIM', fr(phenoCtx), "sans MIM de transmission dominante liée à l'X.");
 contains('phéno sans rien', fr(phenoCtx), 'sans rien.');
 contains('intro phéno', fr(phenoCtx), 'Les variations pathogènes de ce gène ont été associées à');
+// Noms français et descriptions (maladies-genes-fr) : en français seulement, une description par texte distinct.
+const rp = { inheritance: 'AD', sourceFr: 'traduction', description: 'Dystrophie rétinienne.' };
+const frCtx = ctx({
+  phenotypes: {
+    source: 'Monarch',
+    phenotypes: [
+      { ...rp, name: 'retinitis pigmentosa 11', mim: '600138', nameFr: 'Rétinite pigmentaire 11' },
+      { ...rp, name: 'retinitis pigmentosa 12', mim: '600105', nameFr: 'Rétinite pigmentaire 12' },
+    ],
+  },
+});
+contains('phéno nom français', fr(frCtx),
+  'Rétinite pigmentaire 11 (MIM #600138) de transmission autosomique dominante. Dystrophie rétinienne.');
+check('phéno description non répétée', fr(frCtx).split('Dystrophie rétinienne.').length - 1, 1);
+contains('phéno EN garde le nom anglais', en(frCtx), 'retinitis pigmentosa 11 (MIM #600138)');
+contains('phéno EN sans description', en(frCtx), 'Dystrophie', false);
 contains('phéno EN', en(phenoCtx), 'Li-Fraumeni syndrome (MIM #151623), autosomal dominant inheritance.');
 
 /* — 10. Conclusion — */
