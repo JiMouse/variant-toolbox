@@ -27,6 +27,23 @@ export function uniprotDomainsUrl(ctx) {
   return acc ? `https://www.uniprot.org/uniprotkb/${enc(acc)}/entry#family_and_domains` : null;
 }
 
+/**
+ * La variation dans ExonPrimer batch, par son paramètre `?v=`.
+ *
+ * Ses amorces sont établies sur le transcrit MANE Select, et sa recherche ne lit que
+ * les positions c. du CDS et des introns. La nomenclature c. n'est donc transmise que
+ * dans ce cas. Pour un autre transcrit (dont la numérotation demanderait une conversion)
+ * et pour les UTR (refusées en c.), c'est la position génomique, précédée du gène, qui
+ * mène au même amplicon. Sans l'une ni l'autre, la page du gène.
+ */
+export function exonprimerUrl(ctx) {
+  const v = ctx.variant || {};
+  const c = v.isMane && /:c\.\d/.test(v.hgvsc || '') ? v.hgvsc : null;
+  const g = v.genomicHgvs ? String(v.genomicHgvs).split(':').pop() : null;
+  const query = c || (v.gene && g ? `${v.gene}:${g}` : v.gene);
+  return `https://jimouse.github.io/exonprimer-batch/${query ? `?v=${enc(query)}` : ''}`;
+}
+
 /** Lien UCSC : fenêtre de ±250 pb, variant surligné (Annotation.UCSC_link). */
 function ucscLink(chr, pos, session) {
   const c = `chr${chr}`;
@@ -132,7 +149,7 @@ export function buildLinks(ctx, opts = {}) {
       : null, 'lit'),
 
     // — Outils
-    L('exonprimer', 'ExonPrimer batch', 'https://jimouse.github.io/exonprimer-batch/', 'tools'),
+    L('exonprimer', 'ExonPrimer batch', exonprimerUrl(ctx), 'tools'),
   ];
 }
 

@@ -636,6 +636,7 @@ node tools/test-comment.mjs                                     # commentaire, s
 node tools/test-structure.mjs                                   # géométrie exonique, sans réseau
 node tools/test-episignatures.mjs                               # liste Epi2Diag, sans réseau
 node tools/test-defgen.mjs                                      # export DEFGEN, sans réseau
+node tools/test-links.mjs                                       # lien ExonPrimer batch, sans réseau
 node tools/validate.mjs "chr17-7675088-C-T:5"
 node tools/validate.mjs --lang en --links "NM_000546.6:c.524G>A:4"
 node tools/validate.mjs --gnomad v2.1.1 "chr17-7675088-C-T:5"   # comme la macro
@@ -678,6 +679,7 @@ tools/test-comment.mjs  tests du commentaire, sans réseau
 tools/test-structure.mjs  tests de la géométrie exonique, sans réseau
 tools/test-episignatures.mjs  tests de la liste Epi2Diag, sans réseau
 tools/test-defgen.mjs  tests de l'export DEFGEN, sans réseau
+tools/test-links.mjs  tests du lien vers ExonPrimer batch, sans réseau
 docs/cors.md        tests CORS
 docs/ensembl.md     choix de l'endpoint VEP et solutions de repli
 docs/validation.md  vérifications
