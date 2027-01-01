@@ -211,6 +211,7 @@ export const UI = {
       + 'affirmer une direction.',
     acmgPredNoTool: 'Aucun outil n’a noté cette variation.',
     acmgPredPosted: '{code} est posé plus haut sur ces chiffres.',
+    acmgPredHeld: '{code} est proposé plus haut sans être coché : il ne se cumule pas avec PVS1.',
     acmgPredNoCriterion: 'Aucun critère n’est posé sur ces chiffres.',
     // Les critères à cocher, dans la langue du référentiel.
     acmgCritPS4: 'prévalence significativement plus élevée chez les patients que dans '
@@ -261,14 +262,82 @@ export const UI = {
     acmgSkipOutFrame: 'saut {ex} hors phase',
     acmgSkipCarries: 'saut {ex} emportant {what}',
     // Les réserves qui restent, critère par critère.
-    acmgNotePVS1: 'sous réserve que la perte de fonction soit un mécanisme établi de ce '
-      + 'gène, et de l’arbre de décision PVS1 (NMD, dernier exon, site alternatif)',
-    acmgNoteStartLost: 'ramené à « modéré » par ClinGen SVI : un ATG en aval peut '
-      + 'reprendre la lecture',
+    acmgNotePVS1: 'la perte de fonction doit être un mécanisme connu de la maladie pour ce '
+      + 'gène : voir ClinGen Dosage et Gene2Phenotype (ANPGM p. 17).',
+    acmgNoteStartLost: 'PVS1_Moderate si au moins une variation pathogène est connue entre '
+      + 'ce codon et la méthionine suivante, PVS1_Supporting sinon ; ne s’applique pas si un '
+      + 'autre transcrit utilise un autre codon d’initiation (ANPGM p. 18)',
+    acmgNoteStopLost: 'PM4 convient si un codon stop alternatif existe dans le 3′UTR ; '
+      + 'sinon l’ARNm est dégradé (NSD) et c’est PVS1 qui s’applique (ANPGM p. 19-20)',
+    acmgNotePP3Held: 'ne se cumule pas avec PVS1 (ANPGM p. 18 et 21) : à cocher seulement si '
+      + 'PVS1 est écarté',
+    acmgNotePP4: 'pas si le phénotype est peu spécifique ou la maladie très hétérogène, sur '
+      + 'grand panel ou exome (ANPGM p. 13-14)',
+    acmgNotePS4: 'plutôt pour les maladies dominantes ; PM3 pour les récessives (ANPGM p. 12)',
+    acmgNotePS3: 'étude portant sur le variant (minigène, RT-PCR) ; un résultat à l’échelle du '
+      + 'gène, comme un Western blot chez le patient, relève de PP4. Un effet d’épissage '
+      + 'confirmé, avec perte de fonction, relève de l’arbre PVS1 (ANPGM p. 23)',
+    // L'arbre de décision PVS1 (js/pvs1.js) : la branche atteinte, puis ce qu'il reste à
+    // vérifier.
+    pvs1NmdStop: 'NMD prédit (stop à {n} nt en amont de la dernière jonction)',
+    pvs1NmdAssumed: 'NMD probable',
+    pvs1NoNmd: 'NMD non prédit ({why}), {p} de la protéine touchés',
+    pvs1WhySingleExon: 'transcrit à exon unique',
+    pvs1WhyLastExon: 'stop dans le dernier exon',
+    pvs1WhyNear: 'stop à {n} nt de la dernière jonction, moins de 50',
+    pvs1WhyNearUnknown: 'stop à moins de 50 nt de la dernière jonction ou au-delà',
+    pvs1WhyInFrame: 'saut d’exon en phase',
+    pvs1WhySkipNearEnd: 'moins de 50 nt avant la dernière jonction',
+    pvs1Unknown: 'force non évaluée : structure du transcrit ou position du stop '
+      + 'indisponible. Arbre à parcourir à la main (ANPGM p. 18)',
+    pvs1Noncoding: 'l’exon en cause n’a pas de partie codante : l’arbre PVS1 ne s’applique '
+      + 'pas tel quel',
+    pvs1Carries: 'le saut emporterait le codon d’initiation ou le codon stop : force à '
+      + 'établir à la main (ANPGM p. 18)',
+    pvs1AskTranscript: 'ne s’applique que si l’exon fait partie du transcrit pertinent pour '
+      + 'la maladie (ANPGM p. 18 ; expression par exon : GTEx)',
+    pvs1AskCritical: 'PVS1_Strong si la région touchée est critique pour la protéine '
+      + '(ANPGM p. 18)',
+    pvs1AskRegion: 'hors région critique, ne s’applique pas si les variations perte de '
+      + 'fonction sont fréquentes dans cet exon, ou si l’exon est absent du transcrit '
+      + 'pertinent (ANPGM p. 18)',
+    pvs1AskStop: 'position du nouveau stop non calculée : vérifier qu’il tombe à plus de '
+      + '50 nt en amont de la dernière jonction',
+    pvs1AskCryptic: 'chercher un site cryptique fort à ±20 nt, qui changerait la '
+      + 'conséquence (ANPGM p. 19)',
+    pvs1NotMane: 'calculé sur un transcrit autre que le MANE Select ({mane})',
+    pvs1Intolerant: 'gnomAD v2.1.1 : pLI {pli}, LOEUF {loeuf}, gène intolérant à la perte '
+      + 'de fonction.',
+    pvs1Tolerant: 'gnomAD v2.1.1 : pLI {pli}, LOEUF {loeuf}, aucun des deux seuils atteint '
+      + '(≥ 0,9 ; < 0,35). Cela n’écarte pas PVS1, surtout si la maladie est récessive, '
+      + 'tardive ou à pénétrance incomplète.',
+    // Critères qui ne se cumulent pas (voir `CLASHES`, js/acmg.js).
+    clashExclusive: 'non cumulables.',
+    clashCheck: 'à vérifier.',
+    clashRowExclusive: 'non cumulable avec {codes}',
+    clashRowCheck: 'double compte possible avec {codes}',
+    clashPvs1Pp3: 'Garder PVS1 et retirer PP3, ou l’inverse si PVS1 est écarté (ANPGM p. 18 '
+      + 'et 21).',
+    clashPvs1Ps3Splice: 'Sur une variation d’épissage, suivre l’arbre PVS1 au lieu de '
+      + 'poser PS3 (ANPGM p. 23, écrit pour les sites non canoniques).',
+    clashPvs1Ps3: 'L’ANPGM écarte ce cumul pour l’épissage (p. 23). Ici, vérifier que '
+      + 'l’étude montre autre chose que la perte de fonction déjà comptée par PVS1.',
+    clashPs4Freq: 'PS4 par comptage de patients suppose une fréquence compatible avec la '
+      + 'maladie, donc pas de critère de fréquence bénin (ANPGM p. 12).',
+    clashPm3Freq: 'PM3 suppose une fréquence compatible avec la maladie, donc pas de '
+      + 'critère de fréquence bénin (ANPGM p. 14).',
+    clashPs2Pm6: 'Ce sont deux niveaux d’un même score de novo : n’en garder qu’un (ANPGM '
+      + 'p. 15, tableau 5).',
+    clashPp4DeNovo: 'La spécificité du phénotype pèse déjà dans le score de novo (ANPGM '
+      + 'p. 15, tableau 5). Le cumul n’est pas interdit par le texte, mais le phénotype '
+      + 'risque de compter deux fois.',
+    clashPp4Ps3: 'Une même analyse ne compte qu’une fois : PS3 si elle porte sur le variant, '
+      + 'PP4 si elle porte sur le gène chez le patient (ANPGM p. 13 et 23).',
     acmgNotePM1: 'point chaud mutationnel et absence de variation bénigne dans le '
       + 'domaine : non vérifiés ici',
-    acmgNotePM2: 'ramené à « supporting » par ClinGen SVI ; sur une maladie récessive, '
-      + 'c’est une fréquence basse qui compte, pas l’absence',
+    acmgNotePM2: 'poids « moyen », selon l’ANPGM v2 (p. 9) ; ClinGen SVI le ramène à '
+      + '« supporting ». Sur une maladie récessive, c’est une fréquence basse qui compte, pas '
+      + 'l’absence',
     acmgNotePM4: 'hors région répétée : non vérifié ici',
     acmgNoteBA1: 'BA1 se juge sur une population précise, et c’est ici la fréquence '
       + 'globale ; ClinGen tient une liste d’exceptions par gène',
@@ -276,7 +345,8 @@ export const UI = {
       + '1 % n’est qu’une convention',
     acmgNoteBS2: 'gnomAD écarte les maladies pédiatriques sévères mais n’est pas '
       + 'phénotypé : sur une maladie fréquente ou compatible avec l’âge adulte, ces '
-      + 'homozygotes peuvent être des patients',
+      + 'homozygotes peuvent être des patients. L’ANPGM demande des individus bien '
+      + 'phénotypés et écarte les données de population (p. 17)',
     acmgNotePred: 'la force se lit sur un prédicteur calibré et ses seuils (REVEL, '
       + 'BayesDel), pas sur le décompte des outils',
     acmgNoteBP7: 'BP7 ne couvre pas une base de bordure d’exon : la position dans l’exon '
@@ -551,6 +621,7 @@ export const UI = {
       + 'direction.',
     acmgPredNoTool: 'No tool scored this variant.',
     acmgPredPosted: '{code} is set above on these figures.',
+    acmgPredHeld: '{code} is offered above but left unticked: it cannot be combined with PVS1.',
     acmgPredNoCriterion: 'No criterion is set on these figures.',
     acmgCritPS4: 'prevalence significantly higher in patients than in controls',
     acmgCritPP4: 'phenotype or family history highly specific to the gene',
@@ -595,14 +666,78 @@ export const UI = {
     acmgSkipInFrame: 'skip {ex} in frame',
     acmgSkipOutFrame: 'skip {ex} out of frame',
     acmgSkipCarries: 'skip {ex} carrying {what}',
-    acmgNotePVS1: 'provided loss of function is an established mechanism for this gene, '
-      + 'and subject to the PVS1 decision tree (NMD, last exon, alternative site)',
-    acmgNoteStartLost: 'downgraded to moderate by ClinGen SVI: a downstream ATG may take '
-      + 'over translation',
+    acmgNotePVS1: 'loss of function must be a known disease mechanism for this gene: see '
+      + 'ClinGen Dosage and Gene2Phenotype (ANPGM p. 17).',
+    acmgNoteStartLost: 'PVS1_Moderate if at least one pathogenic variant is known between '
+      + 'this codon and the next methionine, PVS1_Supporting otherwise; not applicable if '
+      + 'another transcript uses a different initiation codon (ANPGM p. 18)',
+    acmgNoteStopLost: 'PM4 fits if there is an alternative stop codon in the 3′UTR; '
+      + 'otherwise the mRNA is degraded (NSD) and PVS1 applies instead (ANPGM p. 19-20)',
+    acmgNotePP3Held: 'cannot be combined with PVS1 (ANPGM p. 18 and 21): tick it only if '
+      + 'PVS1 is ruled out',
+    acmgNotePP4: 'not if the phenotype is unspecific or the disease highly heterogeneous, '
+      + 'on a large panel or exome (ANPGM p. 13-14)',
+    acmgNotePS4: 'mainly for dominant diseases; PM3 for recessive ones (ANPGM p. 12)',
+    acmgNotePS3: 'study of the variant itself (minigene, RT-PCR); a gene-level result, such '
+      + 'as a Western blot in the patient, belongs to PP4. A confirmed splicing effect with '
+      + 'loss of function belongs to the PVS1 tree (ANPGM p. 23)',
+    pvs1NmdStop: 'NMD predicted (stop {n} nt upstream of the last junction)',
+    pvs1NmdAssumed: 'NMD likely',
+    pvs1NoNmd: 'NMD not predicted ({why}), {p} of the protein affected',
+    pvs1WhySingleExon: 'single-exon transcript',
+    pvs1WhyLastExon: 'stop in the last exon',
+    pvs1WhyNear: 'stop {n} nt from the last junction, less than 50',
+    pvs1WhyNearUnknown: 'stop less than 50 nt from the last junction, or beyond it',
+    pvs1WhyInFrame: 'in-frame exon skipping',
+    pvs1WhySkipNearEnd: 'less than 50 nt before the last junction',
+    pvs1Unknown: 'strength not assessed: transcript structure or stop position '
+      + 'unavailable. Go through the tree by hand (ANPGM p. 18)',
+    pvs1Noncoding: 'the exon involved has no coding part: the PVS1 tree does not apply as '
+      + 'it stands',
+    pvs1Carries: 'skipping would remove the initiation or stop codon: strength to be set by '
+      + 'hand (ANPGM p. 18)',
+    pvs1AskTranscript: 'only applies if the exon is part of the transcript relevant to the '
+      + 'disease (ANPGM p. 18; per-exon expression: GTEx)',
+    pvs1AskCritical: 'PVS1_Strong if the affected region is critical to the protein '
+      + '(ANPGM p. 18)',
+    pvs1AskRegion: 'outside a critical region, not applicable if loss-of-function variants '
+      + 'are frequent in this exon, or if the exon is absent from the relevant transcript '
+      + '(ANPGM p. 18)',
+    pvs1AskStop: 'position of the new stop not computed: check that it falls more than '
+      + '50 nt upstream of the last junction',
+    pvs1AskCryptic: 'look for a strong cryptic site within ±20 nt, which would change the '
+      + 'consequence (ANPGM p. 19)',
+    pvs1NotMane: 'computed on a transcript other than the MANE Select ({mane})',
+    pvs1Intolerant: 'gnomAD v2.1.1: pLI {pli}, LOEUF {loeuf}, gene intolerant to loss of '
+      + 'function.',
+    pvs1Tolerant: 'gnomAD v2.1.1: pLI {pli}, LOEUF {loeuf}, neither threshold reached '
+      + '(≥ 0.9; < 0.35). This does not rule out PVS1, especially if the disease is '
+      + 'recessive, late-onset or incompletely penetrant.',
+    clashExclusive: 'cannot be combined.',
+    clashCheck: 'to be checked.',
+    clashRowExclusive: 'cannot be combined with {codes}',
+    clashRowCheck: 'possible double counting with {codes}',
+    clashPvs1Pp3: 'Keep PVS1 and drop PP3, or the reverse if PVS1 is ruled out (ANPGM p. 18 '
+      + 'and 21).',
+    clashPvs1Ps3Splice: 'For a splicing variant, follow the PVS1 tree instead of setting '
+      + 'PS3 (ANPGM p. 23, written for non-canonical sites).',
+    clashPvs1Ps3: 'The ANPGM rules this out for splicing (p. 23). Here, check that the '
+      + 'study shows something other than the loss of function PVS1 already counts.',
+    clashPs4Freq: 'PS4 by patient count requires a frequency compatible with the disease, '
+      + 'hence no benign frequency criterion (ANPGM p. 12).',
+    clashPm3Freq: 'PM3 requires a frequency compatible with the disease, hence no benign '
+      + 'frequency criterion (ANPGM p. 14).',
+    clashPs2Pm6: 'These are two levels of one de novo score: keep only one (ANPGM p. 15, '
+      + 'table 5).',
+    clashPp4DeNovo: 'Phenotype specificity already weighs in the de novo score (ANPGM '
+      + 'p. 15, table 5). The text does not forbid the combination, but the phenotype may '
+      + 'be counted twice.',
+    clashPp4Ps3: 'One analysis counts only once: PS3 if it addresses the variant, PP4 if it '
+      + 'addresses the gene in the patient (ANPGM p. 13 and 23).',
     acmgNotePM1: 'mutational hot spot and absence of benign variation in the domain: not '
       + 'checked here',
-    acmgNotePM2: 'downgraded to supporting by ClinGen SVI; for a recessive disease what '
-      + 'counts is a low frequency, not absence',
+    acmgNotePM2: 'moderate weight, following ANPGM v2 (p. 9); ClinGen SVI downgrades it to '
+      + 'supporting. For a recessive disease what counts is a low frequency, not absence',
     acmgNotePM4: 'outside a repeat region: not checked here',
     acmgNoteBA1: 'BA1 is judged on a specific population, and this is the global '
       + 'frequency; ClinGen maintains a per-gene exception list',
@@ -610,7 +745,8 @@ export const UI = {
       + 'heterogeneity): 1 % is only a convention',
     acmgNoteBS2: 'gnomAD screens out severe paediatric disease but is not phenotyped: in a '
       + 'common disease, or one compatible with adulthood, those homozygotes may be '
-      + 'patients',
+      + 'patients. The ANPGM requires well-phenotyped individuals and excludes population '
+      + 'data (p. 17)',
     acmgNotePred: 'strength comes from one calibrated predictor and its thresholds '
       + '(REVEL, BayesDel), not from counting tools',
     acmgNoteBP7: 'BP7 does not cover a base at an exon border: the position within the '

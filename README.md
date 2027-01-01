@@ -386,12 +386,11 @@ Quatre listes, et la frontière entre elles porte autant que leur contenu.
 
    | Critère | Ce qui le déclenche |
    |---|---|
-   | `PVS1` | variation nulle (non-sens, frameshift, site ±1/±2), avec la phase du saut d'exon quand la structure la donne — l'entrée même de l'arbre de décision PVS1 |
-   | `PVS1_Moderate` | perte du codon d'initiation, ramenée à « modéré » comme le recommande le ClinGen SVI |
+   | `PVS1`, `PVS1_Strong`, `PVS1_Moderate` | variation nulle (non-sens, frameshift, site ±1/±2), avec la force que donne l'arbre de décision (voir « PVS1 : la force » plus bas) |
    | `PM1` | domaine protéique InterPro, sur un faux-sens ou un inframe |
-   | `PM2_Supporting` | absente de gnomAD, ou AC 0 — force ramenée à « supporting » (SVI 2020) |
+   | `PM2` | absente de gnomAD, ou AC 0 — poids « moyen » du référentiel ANPGM v2 (p. 9), et non « supporting » (ClinGen SVI 2020) |
    | `PM4` | inframe ou perte du codon stop |
-   | `PP3` / `BP4` | verdict des prédicteurs, celui-là même qui écrit la phrase du commentaire |
+   | `PP3` / `BP4` | verdict des prédicteurs, celui-là même qui écrit la phrase du commentaire — `PP3` non coché à côté de `PVS1` |
    | `BA1` | fréquence ≥ 5 % — le seul seuil autonome de l'article de 2015 |
    | `BP7` | synonyme ou intronique profond, SpliceAI sous le seuil **et** base peu conservée |
 
@@ -402,6 +401,8 @@ Quatre listes, et la frontière entre elles porte autant que leur contenu.
    dans gnomAD v4.1. Au seuil conventionnel de 1 %, BS1 se déclenche ; et ces
    homozygotes sont des patients, non des témoins. Les deux chiffres restent affichés —
    ils mesurent la fréquence des porteurs — sous une étiquette qui dit ce qu'ils valent.
+   S'y ajoutent `PP3` quand `PVS1` est proposé, `PVS1_Moderate` sur une perte du codon
+   d'initiation, et `PVS1` quand sa force n'a pas pu être évaluée.
 
 3. **À préciser** — tout ce qu'aucun chiffre récupéré ici ne peut poser, rangé selon le
    plan du **référentiel ANPGM**, c'est-à-dire dans l'ordre où le dossier se constitue
@@ -466,6 +467,50 @@ source vient de répondre, ni parce qu'on passe en anglais. Une nouvelle analyse
 Le bouton **Copier les critères** rend une ligne par critère **coché**, avec le fait qui
 le porte quand il y en a un. Un critère conditionnel coché l'a été par le biologiste : il
 ne porte donc plus de marque de doute.
+
+### PVS1 : la force
+
+`js/pvs1.js` parcourt l'arbre du référentiel ANPGM (figure 3, p. 18) aussi loin que la
+structure du transcrit le permet :
+
+| Situation | Critère |
+|---|---|
+| nouveau stop à 50 nt ou plus en amont de la dernière jonction : NMD prédit | `PVS1` |
+| saut d'exon hors phase, avec au moins 50 nt avant la dernière jonction | `PVS1`, NMD « probable » : le stop n'est pas localisé |
+| NMD non prédit, ou saut en phase, plus de 10 % de la protéine touchés | `PVS1_Strong` |
+| NMD non prédit, ou saut en phase, 10 % ou moins | `PVS1_Moderate` |
+| perte du codon d'initiation | `PVS1_Moderate` **non coché** : l'arbre va de « moyen » à « ne s'applique pas » |
+| structure ou position du stop inconnue, exon non codant, saut emportant l'ATG ou le stop | `PVS1` **non coché**, avec la raison |
+
+Le stop d'un décalage est lu sur la nomenclature protéique (`fsTer23`), et non supposé à
+la position de la variation. Ce que la géométrie ne tranche pas est écrit en réserve :
+exon présent dans le transcrit pertinent, région critique, site cryptique à ±20 nt,
+transcrit non MANE. `PVS1` attend la structure d'UCSC, pour ne pas changer de force à
+l'écran.
+
+La condition de mécanisme est accompagnée du pLI et du LOEUF de **gnomAD v2.1.1**, la
+version pour laquelle les seuils du référentiel ont été écrits (≥ 0,9 ; < 0,35). C'est un
+indice, jamais un verdict : TP53 lui-même n'atteint aucun des deux (0,532 et 0,469).
+
+### Critères qui ne se cumulent pas
+
+Dès que deux critères cochés se gênent, un avertissement paraît en tête d'encart et sous
+chacun d'eux. Rien n'est décoché d'office. Deux niveaux :
+
+| Critères | Niveau | Source ANPGM v2 |
+|---|---|---|
+| `PVS1` + `PP3` | non cumulables | p. 18 et 21 |
+| `PVS1` + `PS3`, épissage | non cumulables | p. 23 |
+| `PS4` + `BS1` ou `BA1` | non cumulables | p. 12 |
+| `PM3` + `BS1` ou `BA1` | non cumulables | p. 14 |
+| `PVS1` + `PS3`, hors épissage | à vérifier | extension de la p. 23 |
+| `PS2` + `PM6` | à vérifier | un seul score, tableau 5 p. 15 |
+| `PP4` + `PS2` ou `PM6` | à vérifier | déduit du tableau 5 p. 15 |
+| `PP4` + `PS3` | à vérifier | p. 13 et 23 |
+
+Le texte ne nomme que `BS1` pour `PS4` et `PM3` ; `BA1`, qui demande une fréquence plus
+élevée encore, suit la même règle. `PVS1` + `PP4` et `PM2` + `PS3` n'alertent pas : le
+référentiel ne les oppose nulle part.
 
 ### Pourquoi pas une classe calculée
 

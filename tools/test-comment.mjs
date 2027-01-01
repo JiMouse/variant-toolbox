@@ -9,8 +9,8 @@ import { readFileSync } from 'node:fs';
 import { UI } from '../js/i18n.js';
 import { ensemblTranscript, liftGenomicHgvs, HG19_FLANK, maneSelectOf, parseInput, pickManeRows, soTerms } from '../js/variant.js';
 import { buildNomenclature } from '../js/comment.js';
-import { buildAcmg, acmgCodes, acmgText, TO_SPECIFY } from '../js/acmg.js';
-import { buildDomain, buildVarTypeCheck, inheritanceModes } from '../js/annotate.js';
+import { buildAcmg, acmgClashes, acmgCodes, acmgText, CLASHES, TO_SPECIFY } from '../js/acmg.js';
+import { buildConstraint, buildDomain, buildVarTypeCheck, inheritanceModes } from '../js/annotate.js';
 import { distinct, first, hedge, predictedProtein } from '../js/util.js';
 
 let pass = 0;
@@ -446,14 +446,14 @@ const codes = (over = {}, opts = {}) => acmgCodes(buildAcmg(ctx(over), { lang: '
 const facts = (over = {}, opts = {}) => acmgText(buildAcmg(ctx(over), { lang: 'fr', ...opts }).supported);
 
 // Faux-sens de TP53, absent de gnomAD, dans un domaine, prédicteurs délétères.
-check('faux-sens : domaine, absence, prédicteurs', codes(), 'PM1 PM2_Supporting PP3');
-contains('PM2 nomme la version de gnomAD', facts(), 'PM2_Supporting — absente de gnomAD v4.1');
+check('faux-sens : domaine, absence, prédicteurs', codes(), 'PM1 PM2 PP3');
+contains('PM2 nomme la version de gnomAD', facts(), 'PM2 — absente de gnomAD v4.1');
 contains('PP3 nomme les outils', facts(), 'PP3 — délétère pour CADD, REVEL');
 
 // AC 0 et absence de la base ne se disent pas de la même façon : la première est une
 // réponse de gnomAD sur la variation, la seconde une absence de la variation.
 contains('AC 0 est distingué de l’absence',
-  facts({ gnomad: { 'v4.1': { ac: 0, af: 0 } } }), 'PM2_Supporting — AC 0 dans gnomAD v4.1');
+  facts({ gnomad: { 'v4.1': { ac: 0, af: 0 } } }), 'PM2 — AC 0 dans gnomAD v4.1');
 
 // Fréquence : BA1 au-delà de 5 %, BS1 au-delà de 1 %, et rien entre les deux.
 check('BA1 au-delà de 5 %', codes({ gnomad: { 'v4.1': { ac: 513548, af: 0.3182 } } }),
@@ -502,7 +502,7 @@ const nullVariant = {
   variant: { varType: 'nonsense', varTypeNull: true, locNum: '50', locField: '50/58' },
   domain: null,
 };
-check('PVS1 sur une variation nulle', codes(nullVariant), 'PVS1 PM2_Supporting PP3');
+check('PVS1 sur une variation nulle', codes(nullVariant), 'PVS1 PM2 PP3');
 contains('PVS1 porte le type et la localisation', facts(nullVariant),
   'PVS1 — variation non-sens, exon 50/58');
 contains('PVS1 porte la phase du saut',
@@ -517,7 +517,7 @@ contains('PVS1 dit le codon d’initiation emporté',
 // PVS1 est ramené à modéré, comme le recommande le SVI.
 check('codon d’initiation : PVS1 modéré',
   codes({ variant: { varType: 'start_lost', varTypeNull: false }, domain: null }),
-  'PVS1_Moderate PM2_Supporting PP3');
+  'PVS1_Moderate PM2 PP3');
 
 // BP7 : les trois conditions de l'article, et aucune devinée.
 const silent = {
@@ -527,19 +527,19 @@ const silent = {
   conservation: { gerp: { score: '1.2', raw: 1.2, conserved: false } },
 };
 check('BP7 : synonyme, SpliceAI bas, base peu conservée', codes(silent),
-  'PM2_Supporting BP4 BP7');
+  'PM2 BP4 BP7');
 contains('BP7 porte ses trois chiffres', facts(silent),
   'BP7 — variation synonyme, SpliceAI 0.01, GERP 1.2');
 check('pas de BP7 sur une base conservée', codes({
   ...silent, conservation: { gerp: { score: '5.4', raw: 5.4, conserved: true } },
-}), 'PM2_Supporting BP4');
+}), 'PM2 BP4');
 // Une conservation inconnue n'est pas une conservation faible.
 check('pas de BP7 sans GERP', codes({
   ...silent, conservation: { gerp: { score: 'n.a.', raw: null, conserved: null } },
-}), 'PM2_Supporting BP4');
+}), 'PM2 BP4');
 check('pas de BP7 si SpliceAI est délétère', codes({
   ...silent, predictions: [pred('SpliceAI', 'del', 0.93), pred('CADD', 'del', 25)],
-}), 'PM2_Supporting PP3');
+}), 'PM2 PP3');
 
 /* — Étayé ou conditionnel : la frontière, éprouvée sur CFTR p.Phe508del —
  *
@@ -572,7 +572,7 @@ check('BA1 n’est pas conditionnel',
 // PM4 : changement de longueur de la protéine.
 check('PM4 sur un inframe', codes({
   variant: { varType: 'inframe', varTypeNull: false, ref: 'ATCT', alt: 'A' }, domain: null,
-}), 'PM4 PM2_Supporting PP3');
+}), 'PM4 PM2 PP3');
 
 /* — Une source qui n'a pas répondu n'étaye rien, et une source en panne non plus —
  *
@@ -585,14 +585,14 @@ const down = buildAcmg({ ...ctx(), errors: { g4: new Error('503') } }, { lang: '
 check('gnomAD en panne : aucun critère de fréquence', acmgCodes(down.supported), 'PM1 PP3');
 const noSplice = buildAcmg({ ...ctx(), pending: ['splice'] }, { lang: 'fr' });
 check('SpliceAI en vol : pas de verdict de prédicteurs', acmgCodes(noSplice.supported),
-  'PM1 PM2_Supporting');
+  'PM1 PM2');
 // Sans coordonnées VCF, gnomAD n'a pas été interrogé du tout.
 check('sans coordonnées : aucun critère de fréquence',
   codes({ variant: { ref: null, alt: null } }), 'PM1 PP3');
 
 // Les deux langues disent la même chose, et toutes les clés existent (vérifié plus haut).
 contains('EN : PM2', acmgText(buildAcmg(ctx(), { lang: 'en' }).supported),
-  'PM2_Supporting — absent from gnomAD v4.1');
+  'PM2 — absent from gnomAD v4.1');
 contains('EN : PP3', acmgText(buildAcmg(ctx(), { lang: 'en' }).supported),
   'PP3 — deleterious for CADD, REVEL');
 
@@ -614,7 +614,7 @@ check('mais une phrase calculée',
   TO_SPECIFY.find((sec) => sec.topic === 'acmgTopicPredictions').computed, 'predictions');
 
 // Un critère ne doit pas être à la fois posé par un chiffre et demandé au biologiste.
-const postable = ['PVS1', 'PVS1_Moderate', 'PM1', 'PM2_Supporting', 'PM4', 'PP3', 'BA1',
+const postable = ['PVS1', 'PVS1_Moderate', 'PM1', 'PM2', 'PM4', 'PP3', 'BA1',
   'BS1', 'BS2', 'BP4', 'BP7'];
 check('aucun chevauchement avec les critères que l’application pose',
   topicCodes.filter((c) => postable.includes(c)).join(',') || '—', '—');
@@ -622,9 +622,64 @@ check('aucun chevauchement avec les critères que l’application pose',
 // Les libellés des deux langues, pour des clés construites dans la structure et non
 // dans un appel littéral à `t` : la vérification de couverture ne les voit pas.
 const topicKeys = TO_SPECIFY.flatMap((sec) => [sec.topic,
-  ...sec.criteria.map((c) => c.label)].filter(Boolean));
+  ...sec.criteria.flatMap((c) => [c.label, c.note])].filter(Boolean));
 check('tous les libellés du plan existent en FR et EN',
   topicKeys.filter((k) => !(k in UI.fr) || !(k in UI.en)).join(',') || '—', '—');
+
+/* — Critères qui ne se cumulent pas (ANPGM) — */
+const clash = (list, varType = 'missense') => acmgClashes(list, { varType })
+  .map((c) => `${c.level}:${c.codes.join('+')}`).join(' ');
+
+check('PVS1 et PP3', clash(['PVS1', 'PP3'], 'nonsense'), 'exclusive:PVS1+PP3');
+check('la règle vaut quelle que soit la force', clash(['PVS1_Moderate', 'PP3'], 'nonsense'),
+  'exclusive:PVS1_Moderate+PP3');
+check('PVS1 et PS3 : interdit sur un site d’épissage', clash(['PVS1', 'PS3'], 'splice_donor'),
+  'exclusive:PVS1+PS3');
+check('PVS1 et PS3 : à vérifier ailleurs', clash(['PVS1', 'PS3'], 'nonsense'), 'check:PVS1+PS3');
+check('PS4 et PM3 supposent une fréquence compatible', clash(['BS1', 'PS4', 'PM3']),
+  'exclusive:PS4+BS1 exclusive:PM3+BS1');
+check('BA1 vaut BS1', clash(['BA1', 'PM3']), 'exclusive:PM3+BA1');
+check('PP4 avec le de novo : un recouvrement, pas une interdiction', clash(['PS2', 'PP4']),
+  'check:PP4+PS2');
+check('PS2 et PM6', clash(['PS2', 'PM6']), 'check:PS2+PM6');
+check('PP4 et PS3', clash(['PP4', 'PS3']), 'check:PP4+PS3');
+check('les règles écrites d’abord', clash(['PP4', 'PS3', 'PVS1', 'PP3'], 'nonsense'),
+  'exclusive:PVS1+PP3 check:PVS1+PS3 check:PP4+PS3');
+// Ce que le référentiel n'interdit pas ne doit pas alerter.
+check('PVS1 et PP4 se cumulent', clash(['PVS1', 'PP4'], 'nonsense'), '');
+check('PM2 se cumule avec PS3, PP3, PS4', clash(['PM2', 'PS3', 'PP3', 'PS4']), '');
+check('un critère seul', clash(['PVS1'], 'nonsense'), '');
+check('libellés des règles en FR et EN',
+  CLASHES.map((r) => r.text).filter((k) => !(k in UI.fr) || !(k in UI.en)).join(',') || '—', '—');
+
+// Le panneau lui-même n'arrive jamais avec un cumul interdit coché d'avance.
+const held = buildAcmg(ctx(nullVariant), { lang: 'fr' });
+check('PP3 non coché à côté de PVS1',
+  held.supported.find((c) => c.code === 'PP3').conditional, true);
+check('PP3 coché sans PVS1',
+  buildAcmg(ctx(), { lang: 'fr' }).supported.find((c) => c.code === 'PP3').conditional, false);
+
+/* — PVS1 : la force vient de l'arbre, et attend la structure — */
+check('structure en vol : pas de PVS1 encore',
+  acmgCodes(buildAcmg({ ...ctx(nullVariant), pending: ['struct'] }, { lang: 'fr' }).supported),
+  'PM2 PP3');
+check('structure absente : PVS1 non coché',
+  held.supported.find((c) => c.code === 'PVS1').conditional, true);
+contains('structure absente : la raison est dite',
+  held.supported.find((c) => c.code === 'PVS1').caveat.join(' '), 'force non évaluée');
+
+const raw = (pli, upper) => ({ data: { gene: { gnomad_constraint: { pli, oe_lof_upper: upper } } } });
+check('contrainte absente', buildConstraint({ data: { gene: null } }), null);
+const mech = (c) => buildAcmg({ ...ctx(nullVariant), constraint: buildConstraint(c) }, { lang: 'fr' })
+  .supported.find((x) => x.code === 'PVS1').caveat.join(' ');
+// Valeurs réelles de TP53 (gnomAD v2.1.1) : sous les deux seuils, et PVS1 s'y applique.
+contains('TP53 sous les seuils : PVS1 n’est pas écarté', mech(raw(0.5323513454659526, 0.469)),
+  'pLI 0,532, LOEUF 0,469, aucun des deux seuils atteint');
+contains('un seul seuil suffit', mech(raw(0.2, 0.3)), 'gène intolérant');
+contains('pLI absent', mech(raw(null, 0.9)), 'pLI n.a., LOEUF 0,900');
+contains('perte du stop : PM4 ou PVS1',
+  buildAcmg(ctx({ variant: { varType: 'stop_lost' } }), { lang: 'fr' })
+    .supported.find((c) => c.code === 'PM4').caveat, 'NSD');
 
 /* — La rubrique des prédictions, calculée plutôt que renvoyée plus haut —
  *
@@ -641,7 +696,7 @@ contains('non-sens : la rubrique ne s’applique pas',
 // …ce qui n'empêche pas CADD et SpliceAI d'avoir noté, ni le critère d'être posé.
 contains('non-sens : le verdict des outils qui ont noté est rendu quand même',
   predLine({ variant: { varType: 'nonsense', varTypeNull: true } }),
-  'Verdict des outils qui l’ont notée : délétère (CADD, REVEL). PP3 est posé plus haut');
+  'Verdict des outils qui l’ont notée : délétère (CADD, REVEL). PP3 est proposé plus haut sans être coché');
 check('inframe : la rubrique s’applique',
   predLine({ variant: { varType: 'inframe', varTypeNull: false } }).startsWith('Verdict'), true);
 check('aucun outil n’a noté', predLine({ predictions: [] }),

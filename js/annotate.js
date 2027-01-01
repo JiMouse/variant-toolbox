@@ -3,7 +3,7 @@
 // AlphaMissense pred B = toléré, SIFT/PolyPhen/MetaLR : T/B = toléré, D/P/A = délétère.
 
 import {
-  myVariant, gnomad4, spliceai, intervar, mygene, ncbiGeneId, genenames,
+  myVariant, gnomad4, gnomadConstraint, spliceai, intervar, mygene, ncbiGeneId, genenames,
   monarchDiseases, monarchDisease, monarchInheritance, omimGeneMap, mobiDetailsId,
 } from './sources.js';
 import {
@@ -477,6 +477,14 @@ export function buildVarTypeCheck(g4, variant) {
   return { source: 'gnomAD', term, agrees: term === variant.varType };
 }
 
+/** pLI et LOEUF du gène, ou `null` si gnomAD v2.1.1 n'en donne pas. */
+export function buildConstraint(raw) {
+  const c = get(raw, 'data.gene.gnomad_constraint');
+  if (!c) return null;
+  const n = (x) => (isNum(x) ? Number(x) : null);
+  return { pli: n(c.pli), loeuf: n(c.oe_lof_upper) };
+}
+
 function assemble(variant, out, errors, pending) {
   const mv = out.mv && !out.mv.__notFound ? out.mv : null;
   const g = out.gene || {};
@@ -509,10 +517,11 @@ function assemble(variant, out, errors, pending) {
     source: variant.source || 'VEP',
     degraded: typed.degraded || null,
     pending: [...pending],
+    // `constraint` ne sert qu'à la réserve de PVS1 ;
     // `ens` n'entre jamais dans le commentaire : le transcrit Ensembl et sa
     // nomenclature c. ne sont affichés que dans l'encart d'identité.
     pendingComment: [...pending]
-      .filter((k) => k !== 'ens' && k !== 'hg19' && (k !== 'struct' || structFeedsComment)),
+      .filter((k) => k !== 'ens' && k !== 'hg19' && k !== 'constraint' && (k !== 'struct' || structFeedsComment)),
     complete: pending.size === 0,
     notFoundInMyVariant: Boolean(out.mv && out.mv.__notFound),
     predictions: buildPredictions(mv, out.splice),
@@ -523,6 +532,7 @@ function assemble(variant, out, errors, pending) {
     // Comparé au type **retenu**, donc après la structure exonique.
     varTypeCheck: buildVarTypeCheck(out.g4, typed),
     intervar: buildIntervar(out.iv),
+    constraint: buildConstraint(out.constraint),
     gene: {
       symbol: variant.gene,
       uniprot: g.uniprot || null,
@@ -575,6 +585,10 @@ export async function annotate(variant, {
     splice: () => (id ? spliceai(id) : Promise.resolve(null)),
     iv: () => (variant.ref ? intervar(variant.chr, variant.pos, variant.ref, variant.alt) : Promise.resolve(null)),
     gene: () => genePromise,
+    // pLI et LOEUF ne servent qu'à PVS1 : rien n'est demandé hors d'une variation nulle,
+    // ou d'un type encore à établir sur la structure.
+    constraint: () => (variant.gene && (variant.varTypeNull || variant.varType === 'start_lost'
+      || variant.varTypeFrom === 'hgvs') ? gnomadConstraint(variant.gene) : Promise.resolve(null)),
     phenotypes: () => phenoPromise,
     // Structure exonique du transcrit (UCSC) : les deux schémas, et au passage le
     // total d'exons que le repli VariantValidator ne donne pas. `gene2transcripts`

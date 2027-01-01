@@ -294,7 +294,7 @@ application servie en local et DOM relu hors écran).
 | Saisie | Étayés par les chiffres | À trancher sur la maladie |
 |---|---|---|
 | TP53 `chr17-7675088-C-T` (faux-sens) | `PM1` domaine InterPro p53, DNA-binding domain · `PP3` délétère pour SIFT, PolyPhen-2, CADD, REVEL, MetaLR, AlphaMissense | — |
-| TP53 `NM_000546.6:c.376-1G>A` (site accepteur) | `PVS1` variation au niveau du site accepteur, intron 4/10, **saut de l'exon 5 hors phase** · `PP3` | — |
+| TP53 `NM_000546.6:c.376-1G>A` (site accepteur) | `PVS1` variation au niveau du site accepteur, intron 4/10, **saut de l'exon 5 hors phase**, NMD probable | `PP3`, non cumulable avec `PVS1` |
 | MTHFR `c.665C>T` | `BA1` fréquence 31,8214 % | `BS2` 87 723 homozygotes, maladie récessive |
 | CFTR `NM_000492.4:c.1521_1523del` | `PM4` inframe de 3 nucléotides | `BS1` 1,1931 % · `BS2` 58 homozygotes |
 
@@ -335,7 +335,7 @@ calculée sur la variation. Vérifié sur l'application servie en local :
 | Saisie | Type | Phrase rendue |
 |---|---|---|
 | TP53 `chr17-7675088-C-T` | faux-sens | « Verdict des outils qui l'ont notée : délétère (SIFT, PolyPhen-2, CADD, REVEL, MetaLR, AlphaMissense). PP3 est posé plus haut sur ces chiffres. » |
-| TP53 `c.376-1G>A` | site accepteur | « Ne s'applique pas à ce type de variation (…) : SIFT, PolyPhen-2, REVEL, MetaLR et AlphaMissense ne notent que le changement d'acide aminé. Verdict des outils qui l'ont notée : délétère (CADD, SpliceAI). PP3 est posé plus haut… » |
+| TP53 `c.376-1G>A` | site accepteur | « Ne s'applique pas à ce type de variation (…) : SIFT, PolyPhen-2, REVEL, MetaLR et AlphaMissense ne notent que le changement d'acide aminé. Verdict des outils qui l'ont notée : délétère (CADD, SpliceAI). PP3 est proposé plus haut sans être coché… » |
 | CFTR `c.1521_1523del` | inframe | « Un seul outil l'a notée (SpliceAI, toléré) : pas assez pour affirmer une direction. Aucun critère n'est posé sur ces chiffres. » |
 | TP53 `c.1182A>G` | codon stop | ne s'applique pas, puis « discordant (délétère : CADD ; toléré : SpliceAI) » |
 | TP53 `c.-28C>T` | région d'épissage | ne s'applique pas, puis un seul outil |
@@ -356,3 +356,14 @@ vérification de couverture, qui ne lit que les appels littéraux à `t`. Sur la
 prédictions : ses six formes (applicable ou non, délétère, toléré, discordant, un seul
 outil, aucun outil), le critère qu'elle nomme ou son absence, et le silence tant qu'une
 source est en vol.
+
+### PVS1 et les cumuls
+
+`tools/test-pvs1.mjs` éprouve l'arbre sur la structure réelle de TP53 (dernière jonction
+après c.1100) : un stop au codon 350 est à 50 nt exactement et garde le NMD, au codon 351
+il est à 47 nt et le perd. `tools/test-comment.mjs` éprouve chaque règle de cumul, et les
+associations que le référentiel n'interdit pas.
+
+Vérifié aussi dans Chrome le 01/01/2027, avec des réponses **simulées** pour toutes les
+sources : non-sens, dernier exon, site accepteur et codon d'initiation de TP53. Seule la
+contrainte vient d'une réponse réelle de gnomAD v2.1.1.
