@@ -58,6 +58,45 @@ function syncUrl() {
   try { history.replaceState(null, '', shareUrl()); } catch (e) { /* file:// */ }
 }
 
+/* ---------- thème ---------- */
+
+const THEMES = ['auto', 'light', 'dark'];
+const THEME_ICONS = {
+  auto: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5A8.5 8.5 0 0 1 12 20.5Z" fill="currentColor"/>',
+  light: '<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2V4.5M12 19.5V22M2 12H4.5M19.5 12H22M4.9 4.9L6.7 6.7M17.3 17.3L19.1 19.1M4.9 19.1L6.7 17.3M17.3 6.7L19.1 4.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  dark: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4A7 7 0 0 0 20 14.5Z" fill="currentColor"/>',
+};
+
+const currentTheme = () => document.documentElement.dataset.theme || 'auto';
+
+/** Le bouton de l'en-tête et la liste des paramètres montrent toujours le même choix. */
+function showTheme() {
+  const theme = currentTheme();
+  const name = t(lang, `themeBtn_${theme}`);
+  const b = $('themeToggle');
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${THEME_ICONS[theme]}</svg><span>${name}</span>`;
+  b.title = t(lang, 'themeBtn') + name;
+  b.setAttribute('aria-label', b.title);
+  $('themeSelect').value = theme;
+}
+
+/**
+ * « Automatique » efface l'attribut : c'est la feuille de style qui suit alors le
+ * système, y compris s'il change en cours de route.
+ */
+function applyTheme(theme) {
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+  showTheme();
+}
+
+/** Appliqué et mémorisé dès le choix. */
+function chooseTheme(theme) {
+  if (theme === 'auto') store.del('vt.theme');
+  else store.set('vt.theme', theme);
+  applyTheme(theme);
+}
+
 /* ---------- langue ---------- */
 
 function applyLang() {
@@ -71,6 +110,7 @@ function applyLang() {
   $('copyIdBtn').title = t(lang, 'copyHgvsTitle');
   $('shareBtn').title = t(lang, 'shareLinkTitle');
   $('copyAcmgBtn').title = t(lang, 'acmgCopyTitle');
+  showTheme();
   $('footNote').textContent = lang === 'fr'
     ? 'Aucune donnée patient n’est transmise : seules les coordonnées de la variation sont envoyées aux services interrogés.'
     : 'No patient data leaves the page: only the variant coordinates are sent to the queried services.';
@@ -1270,17 +1310,13 @@ $('settingsToggle').addEventListener('click', () => {
   if (!p.hidden) $('themeSelect').focus();
 });
 
-// Appliqué et mémorisé dès le choix. « Automatique » efface l'attribut : c'est la feuille
-// de style qui suit alors le système, y compris s'il change en cours de route.
-$('themeSelect').addEventListener('change', () => {
-  const theme = $('themeSelect').value;
-  if (theme === 'auto') {
-    store.del('vt.theme');
-    delete document.documentElement.dataset.theme;
-  } else {
-    store.set('vt.theme', theme);
-    document.documentElement.dataset.theme = theme;
-  }
+$('themeSelect').addEventListener('change', () => chooseTheme($('themeSelect').value));
+$('themeToggle').addEventListener('click', () => {
+  chooseTheme(THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length]);
+});
+// Choix fait dans un autre onglet.
+window.addEventListener('storage', (e) => {
+  if (e.key === 'vt.theme' || e.key === null) applyTheme(store.get('vt.theme'));
 });
 
 $('saveKeys').addEventListener('click', () => {
@@ -1376,8 +1412,8 @@ Object.entries(DEFGEN_BUTTONS).forEach(([genome, id]) => {
 
 /* ---------- démarrage ---------- */
 
-// Le thème est déjà posé par le script de l'en-tête (index.html) : on n'en montre que le choix.
-$('themeSelect').value = document.documentElement.dataset.theme || 'auto';
+// Le thème est déjà posé par le script de l'en-tête (index.html) : applyLang() n'en montre
+// que le choix.
 $('omimKey').value = store.get('vt.omimKey');
 $('mobiKey').value = store.get('vt.mobiKey');
 $('gnomadVersion').value = store.get('vt.gnomadVersion', 'v4.1');

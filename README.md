@@ -44,8 +44,9 @@ façon.
 **Langue** : détectée depuis le navigateur, bouton FR/EN, choix mémorisé.
 Le commentaire suit la langue de l'interface.
 
-**Thème** : automatique (celui du système), clair ou sombre, au choix dans le panneau
-**Paramètres**. Le choix est appliqué aussitôt et mémorisé dans le navigateur.
+**Thème** : automatique (celui du système), clair ou sombre, par le bouton de
+l'en-tête (un clic passe au choix suivant) ou dans le panneau **Paramètres**. Le choix est
+appliqué aussitôt et mémorisé dans le navigateur.
 
 On peut aussi partager une variation par l'URL :
 `?v=chr17-7675088-C-T&class=5&lang=fr`. La barre d'adresse prend cette forme dès
