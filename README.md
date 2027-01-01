@@ -63,10 +63,6 @@ Saisies dans le panneau **Paramètres**, stockées **uniquement dans le navigate
 | **OMIM** | phénotypes et transmission depuis l'API OMIM | repli sur Monarch (nom, numéro MIM, transmission) |
 | **MobiDetails** | création/lecture de l'identifiant et lien vers la fiche de la variation | lien vers la page d'accueil |
 
-> ⚠️ La clé MobiDetails est écrite **en dur** dans `ToolBox.GetMobiId` (VBA).
-> Elle n'est pas reprise ici, et le classeur `.xlsm` est exclu par `.gitignore`.
-> Elle est à considérer comme exposée : à régénérer.
-
 OMIM n'envoie aucun en-tête CORS : l'appel échoue normalement depuis un navigateur,
 même avec une clé valide. L'application tente l'appel (utile derrière un proxy) puis
 retombe silencieusement sur Monarch.
