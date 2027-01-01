@@ -77,6 +77,12 @@ h1, h2, h3 { line-height: 1.25; }
 
 .topbar-actions { display: flex; gap: 8px; }
 
+/* Bouton du thème : l'image seule sur un téléphone, le nom du choix restant dans
+   l'étiquette du bouton (aria-label). */
+button.theme { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+button.theme svg { flex: none; width: 18px; height: 18px; }
+@media (max-width: 600px) { button.theme span { display: none; } }
+
 main, footer, .settings { max-width: 1180px; margin: 0 auto; }
 .settings:not([hidden]) { display: grid; gap: 14px; }
 
