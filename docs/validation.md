@@ -295,13 +295,13 @@ application servie en local et DOM relu hors écran).
 |---|---|---|
 | TP53 `chr17-7675088-C-T` (faux-sens) | `PM1` domaine InterPro p53, DNA-binding domain · `PP3` délétère pour SIFT, PolyPhen-2, CADD, REVEL, MetaLR, AlphaMissense | — |
 | TP53 `NM_000546.6:c.376-1G>A` (site accepteur) | `PVS1` variation au niveau du site accepteur, intron 4/10, **saut de l'exon 5 hors phase**, NMD probable | `PP3`, non cumulable avec `PVS1` |
-| MTHFR `c.665C>T` | `BA1` fréquence 31,8214 % | `BS2` 87 723 homozygotes, maladie récessive |
-| CFTR `NM_000492.4:c.1521_1523del` | `PM4` inframe de 3 nucléotides | `BS1` 1,1931 % · `BS2` 58 homozygotes |
+| MTHFR `c.665C>T` | `BA1` fréquence 31,8214 % | — |
+| CFTR `NM_000492.4:c.1521_1523del` | `PM4` inframe de 3 nucléotides | `BS1` 1,1931 % |
 
 La dernière ligne est la raison d'être de la seconde colonne : `p.Phe508del` est de
-classe 5, et au seuil conventionnel de 1 % elle déclenche BS1 pendant que ses homozygotes
-de gnomAD sont des patients. Annoncer « BS1 BS2 étayés » sur cette variation serait une
-faute ; montrer les deux chiffres sous l'étiquette qui dit ce qu'ils valent ne l'est pas.
+classe 5, et au seuil conventionnel de 1 % elle déclenche BS1. Annoncer « BS1 étayé » sur
+cette variation serait une faute ; montrer le chiffre sous l'étiquette qui dit ce qu'il
+vaut ne l'est pas.
 
 Les refus, qui comptent autant que les critères posés (vérifiés hors réseau,
 tools/test-comment.mjs) :
@@ -314,7 +314,7 @@ tools/test-comment.mjs) :
 | variation sans coordonnées VCF | aucun critère de fréquence : gnomAD n'a pas été interrogé |
 | GERP absent | pas de `BP7` : une conservation inconnue n'est pas une conservation faible |
 | base conservée, ou SpliceAI délétère | pas de `BP7` |
-| maladie dominante, ou aucun homozygote | pas de `BS2` |
+| homozygotes dans gnomAD | pas de `BS2` : le référentiel écarte les données de population (p. 17) |
 | indel | `InterVar` en n.a., avec la raison : le service ne traite que les substitutions |
 
 29 vérifications hors réseau de plus dans test-comment.mjs (162), dont la frontière
@@ -325,7 +325,7 @@ tools/test-comment.mjs) :
 Ce qu'aucun chiffre ne pose est rangé selon le plan du référentiel (NGSDIAG_001 v2) et
 non selon la numérotation de l'article de 2015 : fréquence chez les patients (`PS4`),
 critères cliniques (`PP4`, `BP5`), co-occurrence (`PM3`, `BP2`), ségrégation (`PS2`,
-`PM6`, `PP1`, `BS4`), longueur de la protéine (`BP3`), type et contexte (`PP2`, `BP1`),
+`PM6`, `PP1`, `BS2`, `BS4`), longueur de la protéine (`BP3`), type et contexte (`PP2`, `BP1`),
 localisation (`PS1`, `PM5`), prédictions (aucune case — déjà étayées), données
 fonctionnelles (`PS3`, `BS3`).
 
@@ -344,8 +344,8 @@ La troisième ligne est le garde-fou du verdict (`MIN_TOOLS_FOR_DIRECTION`, js/c
 dit en clair : p.Phe508del n'est notée que par SpliceAI, et « discordant (délétère : —) »
 l'aurait mal dit.
 
-Vérifié sur l'application, `chr17-7675088-C-T` : **18 cases**, les deux critères posés
-par les chiffres cochés d'avance (`PM1`, `PP3`), les seize autres décochées, et les neuf
+Vérifié sur l'application, `chr17-7675088-C-T` : **19 cases**, les deux critères posés
+par les chiffres cochés d'avance (`PM1`, `PP3`), les dix-sept autres décochées, et les neuf
 rubriques dans l'ordre du référentiel.
 
 Dix-huit vérifications hors réseau de plus (180). Sur le plan : l'ordre des rubriques,

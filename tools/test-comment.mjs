@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { UI } from '../js/i18n.js';
 import { ensemblTranscript, liftGenomicHgvs, HG19_FLANK, maneSelectOf, parseInput, pickManeRows, soTerms } from '../js/variant.js';
 import { buildNomenclature } from '../js/comment.js';
-import { buildAcmg, acmgClashes, acmgCodes, acmgText, CLASHES, TO_SPECIFY } from '../js/acmg.js';
+import { buildAcmg, acmgClashes, acmgCodes, acmgText, CLASHES, PVS1_STRENGTHS, TO_SPECIFY } from '../js/acmg.js';
 import { buildConstraint, buildDomain, buildVarTypeCheck, inheritanceModes } from '../js/annotate.js';
 import { distinct, first, hedge, predictedProtein } from '../js/util.js';
 
@@ -465,7 +465,7 @@ check('ni PM2 ni BA1/BS1 entre les deux',
 contains('BA1 nomme la fréquence',
   facts({ gnomad: { 'v4.1': { ac: 513548, af: 0.3182 } } }), 'fréquence 31,82 % dans gnomAD v4.1');
 
-// BS2 : un homozygote ne vaut argument que si la maladie est récessive.
+// BS2 : jamais tiré de gnomAD, même sur des homozygotes et une maladie récessive.
 const homAR = {
   gnomad: { 'v4.1': { ac: 513548, af: 0.3182, hom: 87723 } },
   phenotypes: { source: 'Monarch', phenotypes: [{ name: 'homocystinurie', inheritance: 'AR' }] },
@@ -485,17 +485,9 @@ check("lié à l'X précisé", modes.XL.inheritance, 'XLR');
 check('terme hors transmission', modes.PENETRANCE, undefined);
 const rpCtx = ctx({ phenotypes: { source: 'Monarch', phenotypes: [{ name: 'RP', mim: '268000', ...modes.RP }] } });
 contains('commentaire sans transmission ambiguë', fr(rpCtx), 'RP (MIM #268000).');
-contains('BS2 si un des modes est récessif', facts({
-  ...homAR, phenotypes: { source: 'Monarch', phenotypes: [{ name: 'RP', ...modes.RP }] },
-}), 'BS2');
-contains('BS2 sur une maladie récessive', facts(homAR), 'BS2 — 87723 homozygotes dans gnomAD v4.1');
-check('pas de BS2 sur une maladie dominante', codes({
-  ...homAR,
-  phenotypes: { source: 'Monarch', phenotypes: [{ name: 'Li-Fraumeni', inheritance: 'AD' }] },
-}), 'PM1 BA1 PP3');
-check('pas de BS2 sans homozygote', codes({
-  ...homAR, gnomad: { 'v4.1': { ac: 513548, af: 0.3182, hom: 0 } },
-}), 'PM1 BA1 PP3');
+check('BS2 n’est pas tiré des homozygotes de gnomAD', codes(homAR), 'PM1 BA1 PP3');
+check('BS2 est une case à cocher, avec sa réserve',
+  TO_SPECIFY.flatMap((x) => x.criteria).find((c) => c.code === 'BS2').note, 'acmgNoteBS2');
 
 // PVS1 : variation nulle, et la phase du saut d'exon quand elle est connue.
 const nullVariant = {
@@ -557,7 +549,7 @@ const f508 = buildAcmg(ctx({
 const firm = (r) => r.supported.filter((c) => !c.conditional).map((c) => c.code).join(' ');
 const cond = (r) => r.supported.filter((c) => c.conditional).map((c) => c.code).join(' ');
 check('p.Phe508del : seul PM4 est posé par le chiffre', firm(f508), 'PM4');
-check('p.Phe508del : BS1 et BS2 restent conditionnels', cond(f508), 'BS1 BS2');
+check('p.Phe508del : BS1 reste conditionnel', cond(f508), 'BS1');
 // Le texte copié ne porte que ce que le biologiste a coché : un critère conditionnel
 // qui l'a été l'a été par lui, et n'a plus à porter de marque de doute.
 check('le texte copié rend le code et le fait',
@@ -605,7 +597,7 @@ check('les rubriques suivent le plan du référentiel',
   + 'acmgTopicLength acmgTopicTypeContext acmgTopicLocation acmgTopicPredictions '
   + 'acmgTopicFunctional');
 check('les critères à préciser, dans l’ordre des rubriques', topicCodes.join(' '),
-  'PS4 PP4 BP5 PM3 BP2 PS2 PM6 PP1 BS4 BP3 PP2 BP1 PS1 PM5 PS3 BS3');
+  'PS4 PP4 BP5 PM3 BP2 PS2 PM6 PP1 BS2 BS4 BP3 PP2 BP1 PS1 PM5 PS3 BS3');
 check('aucun critère en double', new Set(topicCodes).size, topicCodes.length);
 // Les prédictions gardent leur rubrique et n'ont aucune case : elles sont déjà étayées.
 check('les prédictions n’ont pas de case',
@@ -615,7 +607,7 @@ check('mais une phrase calculée',
 
 // Un critère ne doit pas être à la fois posé par un chiffre et demandé au biologiste.
 const postable = ['PVS1', 'PVS1_Moderate', 'PM1', 'PM2', 'PM4', 'PP3', 'BA1',
-  'BS1', 'BS2', 'BP4', 'BP7'];
+  'BS1', 'BP4', 'BP7'];
 check('aucun chevauchement avec les critères que l’application pose',
   topicCodes.filter((c) => postable.includes(c)).join(',') || '—', '—');
 
@@ -651,6 +643,11 @@ check('PM2 se cumule avec PS3, PP3, PS4', clash(['PM2', 'PS3', 'PP3', 'PS4']), '
 check('un critère seul', clash(['PVS1'], 'nonsense'), '');
 check('libellés des règles en FR et EN',
   CLASHES.map((r) => r.text).filter((k) => !(k in UI.fr) || !(k in UI.en)).join(',') || '—', '—');
+
+check('forces de PVS1 : libellés en FR et EN',
+  PVS1_STRENGTHS.every((x) => x.label in UI.fr && x.label in UI.en), true);
+check('chaque force de PVS1 suit les règles de cumul',
+  PVS1_STRENGTHS.every((x) => clash([x.code, 'PP3'], 'nonsense') === `exclusive:${x.code}+PP3`), true);
 
 // Le panneau lui-même n'arrive jamais avec un cumul interdit coché d'avance.
 const held = buildAcmg(ctx(nullVariant), { lang: 'fr' });

@@ -439,6 +439,20 @@ textarea {
 .crit-note { display: block; font-size: 14px; font-weight: 400; opacity: .85; }
 .crit-note::before { content: '⤷ '; }
 .crit:hover .crit-body { color: var(--ink); }
+/* Le choix de la force de PVS1, sous sa ligne, aligné sur le code. */
+.crit-strength {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  margin: 2px 0 10px;
+  padding-left: 23px;
+  font-size: 14px;
+}
+.crit-strength label { margin: 0; font-size: 14px; font-weight: 600; }
+.crit-strength select { width: auto; padding: 4px 8px; font-size: 14px; }
+#acmg .crit-strength .help { margin: 0; }
+
 /* — Critères qui ne se cumulent pas —
    Deux niveaux : rouge pour une règle écrite du référentiel, ambre pour un recouvrement
    à vérifier. Le mot le dit aussi, jamais la couleur seule. */
