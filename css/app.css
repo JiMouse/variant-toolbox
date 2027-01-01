@@ -418,7 +418,7 @@ textarea {
 
 /* Une ligne à cocher : case, code, puis le fait ou l'intitulé. Le code garde une
    largeur fixe pour que les intitulés s'alignent d'une rubrique à l'autre ;
-   « PM2_Supporting » la dépasse et pousse simplement son texte. */
+   « PVS1_Moderate » la dépasse et pousse simplement son texte. */
 .crit-list { display: block; }
 .crit {
   display: flex;
@@ -436,6 +436,25 @@ textarea {
 }
 .crit-body { flex: 1 1 auto; min-width: 0; line-height: 1.45; }
 /* La réserve attachée au critère : sous le fait, à part, et lisible. */
-.crit-note { display: block; font-size: 14px; opacity: .85; }
+.crit-note { display: block; font-size: 14px; font-weight: 400; opacity: .85; }
 .crit-note::before { content: '⤷ '; }
 .crit:hover .crit-body { color: var(--ink); }
+/* — Critères qui ne se cumulent pas —
+   Deux niveaux : rouge pour une règle écrite du référentiel, ambre pour un recouvrement
+   à vérifier. Le mot le dit aussi, jamais la couleur seule. */
+#acmgClash {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  font-size: 14px;
+}
+#acmgClash[hidden] { display: none; }
+#acmgClash ul { margin: 0; padding-left: 18px; }
+#acmgClash li + li { margin-top: 6px; }
+.clash-exclusive { --clash: var(--del); }
+.clash-check { --clash: var(--warn); }
+#acmgClash strong { color: var(--clash); }
+.crit-clash { display: block; font-size: 14px; font-weight: 600; color: var(--clash); }
+.crit-clash::before { content: '⚠ '; }

@@ -25,6 +25,7 @@
 import { TOL } from './annotate.js';
 import { predictionVerdict, formatFreq, varTypeLabel } from './comment.js';
 import { t } from './i18n.js';
+import { lofIntolerant, pvs1Strength } from './pvs1.js';
 import { decimal, isNum } from './util.js';
 
 /**
@@ -156,14 +157,74 @@ function predictionsLine(ctx, v, supported, lang, answered) {
   }
 
   const posted = supported.find((c) => c.code === 'PP3' || c.code === 'BP4');
-  parts.push(posted
-    ? t(lang, 'acmgPredPosted', { code: posted.code })
-    : t(lang, 'acmgPredNoCriterion'));
+  if (!posted) parts.push(t(lang, 'acmgPredNoCriterion'));
+  // PP3 conditionnel : PVS1 est proposé sur la même variation (voir `CLASHES`).
+  else if (posted.conditional) parts.push(t(lang, 'acmgPredHeld', { code: posted.code }));
+  else parts.push(t(lang, 'acmgPredPosted', { code: posted.code }));
   return parts.join(' ');
 }
 
+/** Pourcentage à une décimale : autour de 10 %, l'entier cacherait de quel côté on est. */
+function pct(x, lang) {
+  return `${decimal((x * 100).toFixed(1), lang)}${lang === 'fr' ? ' ' : ''}%`;
+}
+
+/** Le résultat de l'arbre en une clause, à la suite du type et de la localisation. */
+function treeClause(tree, lang) {
+  if (!tree || !tree.code) return null;
+  if (tree.nmd) {
+    return tree.assumed
+      ? t(lang, 'pvs1NmdAssumed')
+      : t(lang, 'pvs1NmdStop', { n: tree.distance });
+  }
+  const why = {
+    singleExon: () => t(lang, 'pvs1WhySingleExon'),
+    lastExon: () => t(lang, 'pvs1WhyLastExon'),
+    nearJunction: () => (tree.distance === null
+      ? t(lang, 'pvs1WhyNearUnknown') : t(lang, 'pvs1WhyNear', { n: tree.distance })),
+    inFrame: () => t(lang, 'pvs1WhyInFrame'),
+    skipNearEnd: () => t(lang, 'pvs1WhySkipNearEnd'),
+  }[tree.reason]();
+  return t(lang, 'pvs1NoNmd', { why, p: pct(tree.removed, lang) });
+}
+
 /**
- * Un critère : le code, le fait qui le porte, la réserve qui reste.
+ * Le mécanisme de perte de fonction : la condition d'emploi de PVS1 (ANPGM p. 17-18).
+ *
+ * pLI et LOEUF sont rendus comme un **indice**, jamais comme un verdict : sous les
+ * seuils, ils n'écartent rien. TP53 lui-même n'atteint ni l'un ni l'autre dans gnomAD
+ * v2.1.1 (0,532 et 0,469), et un gène de maladie récessive n'a pas de raison de le faire.
+ */
+function mechanismNote(constraint, lang) {
+  const base = t(lang, 'acmgNotePVS1');
+  if (!constraint || (constraint.pli === null && constraint.loeuf === null)) return base;
+  const n = (x) => (x === null ? 'n.a.' : decimal(x.toFixed(3), lang));
+  return `${base} ${t(lang, lofIntolerant(constraint) ? 'pvs1Intolerant' : 'pvs1Tolerant', {
+    pli: n(constraint.pli), loeuf: n(constraint.loeuf),
+  })}`;
+}
+
+/** Les questions de l'arbre que la géométrie ne tranche pas, selon la branche atteinte. */
+function treeNotes(tree, v, lang) {
+  const notes = [];
+  if (!tree) notes.push(t(lang, 'pvs1Unknown'));
+  else if (tree.reason === 'noncoding') notes.push(t(lang, 'pvs1Noncoding'));
+  else if (tree.reason === 'carries') notes.push(t(lang, 'pvs1Carries'));
+  else if (tree.nmd) notes.push(t(lang, 'pvs1AskTranscript'));
+  else {
+    if (tree.code === 'PVS1_Moderate') notes.push(t(lang, 'pvs1AskCritical'));
+    notes.push(t(lang, 'pvs1AskRegion'));
+  }
+  if (tree && tree.assumed) notes.push(t(lang, 'pvs1AskStop'));
+  if (v.varType === 'splice_donor' || v.varType === 'splice_acceptor') {
+    notes.push(t(lang, 'pvs1AskCryptic'));
+  }
+  if (!v.isMane && v.maneTranscript) notes.push(t(lang, 'pvs1NotMane', { mane: v.maneTranscript }));
+  return notes;
+}
+
+/**
+ * Un critère : le code, le fait qui le porte, la ou les réserves qui restent.
  *
  * `conditional` sépare deux choses que l'affichage ne doit surtout pas confondre. Un
  * critère **étayé** l'est par un chiffre qui suffit à le poser — BA1 au-delà de 5 %
@@ -210,17 +271,29 @@ export function buildAcmg(ctx, { lang = 'fr', gnomadVersion = 'v4.1', skip = nul
     return false;
   };
 
-  /* — PVS1 : variation nulle — */
-  if (v.varTypeNull) {
-    const clause = skipClause(skip, lang);
-    const fact = [varTypeLabel(v, lang), locLabel(v, lang), clause].filter(Boolean).join(', ');
-    supported.push(crit('PVS1', fact, t(lang, 'acmgNotePVS1')));
+  /* — PVS1 : variation nulle —
+   *
+   * La force sort de l'arbre de décision (js/pvs1.js), qui demande la structure du
+   * transcrit : elle est attendue, pour qu'un PVS1 affiché ne devienne pas PVS1_Moderate
+   * une seconde plus tard. Quand l'arbre ne peut pas être parcouru, PVS1 reste proposé
+   * mais **conditionnel** : sa force maximale ne se pose pas par défaut. */
+  const pvs1Likely = Boolean(v.varTypeNull) || v.varType === 'start_lost';
+  if (v.varTypeNull && needs('struct')) {
+    const s = (ctx && ctx.structure) || {};
+    // Structure en désaccord avec la normalisation : ses distances ne valent rien.
+    const tree = s.mismatch ? null : pvs1Strength(v, s.structure || null, skip);
+    const fact = [varTypeLabel(v, lang), locLabel(v, lang), skipClause(skip, lang),
+      treeClause(tree, lang)].filter(Boolean).join(', ');
+    supported.push(crit((tree && tree.code) || 'PVS1', fact,
+      [...treeNotes(tree, v, lang), mechanismNote(ctx.constraint, lang)],
+      !(tree && tree.code)));
   } else if (v.varType === 'start_lost') {
-    // Codon d'initiation : l'ACMG 2015 l'écrit PVS1, le SVI le ramène à modéré faute
-    // de savoir si un ATG en aval reprend la lecture.
+    // Codon d'initiation : l'arbre va de « moyen » à « ne s'applique pas » selon les
+    // variations pathogènes en amont du Met suivant et les autres transcrits. Aucun de
+    // ces deux faits n'est ici, donc rien n'est coché d'avance.
     supported.push(crit('PVS1_Moderate',
       [t(lang, 'acmgWhyStartLost'), locLabel(v, lang)].filter(Boolean).join(', '),
-      t(lang, 'acmgNoteStartLost')));
+      [t(lang, 'acmgNoteStartLost'), mechanismNote(ctx.constraint, lang)], true));
   }
 
   /* — PM1 : domaine protéique — */
@@ -231,10 +304,13 @@ export function buildAcmg(ctx, { lang = 'fr', gnomadVersion = 'v4.1', skip = nul
   /* — PM4 : longueur de la protéine — */
   if (LENGTH_TYPES.includes(v.varType)) {
     supported.push(crit('PM4', varTypeLabel(v, lang),
-      v.varType === 'inframe' ? t(lang, 'acmgNotePM4') : null));
+      t(lang, v.varType === 'inframe' ? 'acmgNotePM4' : 'acmgNoteStopLost')));
   }
 
   /* — Fréquence : PM2, BA1, BS1, BS2 —
+   *
+   * PM2 garde son poids « moyen » : le référentiel ANPGM v2 (p. 9) juge prématurée la
+   * baisse en « supporting » que propose ClinGen SVI depuis 2020.
    *
    * La version de gnomAD est celle du commentaire : les deux doivent parler du même
    * chiffre. v4.1 vient de gnomAD lui-même, v2.1.1 de MyVariant — d'où deux sources
@@ -247,10 +323,10 @@ export function buildAcmg(ctx, { lang = 'fr', gnomadVersion = 'v4.1', skip = nul
     const ac = g && isNum(g.ac) ? Number(g.ac) : null;
 
     if (!g) {
-      supported.push(crit('PM2_Supporting', t(lang, 'acmgWhyAbsent', { v: gnomadVersion }),
+      supported.push(crit('PM2', t(lang, 'acmgWhyAbsent', { v: gnomadVersion }),
         t(lang, 'acmgNotePM2')));
     } else if (ac === 0) {
-      supported.push(crit('PM2_Supporting', t(lang, 'acmgWhyAc0', { v: gnomadVersion }),
+      supported.push(crit('PM2', t(lang, 'acmgWhyAc0', { v: gnomadVersion }),
         t(lang, 'acmgNotePM2')));
     } else if (af !== null && af >= BA1_AF) {
       supported.push(crit('BA1', t(lang, 'acmgWhyFreq', { f: formatFreq(af, lang), v: gnomadVersion }),
@@ -271,12 +347,16 @@ export function buildAcmg(ctx, { lang = 'fr', gnomadVersion = 'v4.1', skip = nul
    *
    * Les deux sources des prédictions sont attendues : SpliceAI arrive souvent après
    * MyVariant, et il peut à lui seul retourner le verdict. Un critère qui s'afficherait
-   * puis changerait de camp serait pire que pas de critère. */
+   * puis changerait de camp serait pire que pas de critère.
+   *
+   * PP3 ne se cumule pas avec PVS1 (ANPGM p. 18 et 21) : sur une variation nulle il est
+   * proposé, non coché, pour le cas où le biologiste écarterait PVS1. */
   if (needs('mv') && needs('splice')) {
     const verdict = predictionVerdict(ctx.predictions || []);
     if (verdict.kind === 'pathogenic') {
       supported.push(crit('PP3', t(lang, 'acmgWhyDel', { list: verdict.del.join(', ') }),
-        t(lang, 'acmgNotePred')));
+        pvs1Likely ? [t(lang, 'acmgNotePP3Held'), t(lang, 'acmgNotePred')] : t(lang, 'acmgNotePred'),
+        pvs1Likely));
     } else if (verdict.kind === 'benign') {
       supported.push(crit('BP4', t(lang, 'acmgWhyTol', { list: verdict.tol.join(', ') }),
         t(lang, 'acmgNotePred')));
@@ -324,11 +404,11 @@ export function buildAcmg(ctx, { lang = 'fr', gnomadVersion = 'v4.1', skip = nul
  * case dit cela mieux qu'un titre absent, qui laisserait croire à un oubli.
  */
 export const TO_SPECIFY = [
-  { topic: 'acmgTopicPatientFreq', criteria: [{ code: 'PS4', label: 'acmgCritPS4' }] },
+  { topic: 'acmgTopicPatientFreq', criteria: [{ code: 'PS4', label: 'acmgCritPS4', note: 'acmgNotePS4' }] },
   {
     topic: 'acmgTopicClinical',
     criteria: [
-      { code: 'PP4', label: 'acmgCritPP4' },
+      { code: 'PP4', label: 'acmgCritPP4', note: 'acmgNotePP4' },
       { code: 'BP5', label: 'acmgCritBP5' },
     ],
   },
@@ -367,11 +447,58 @@ export const TO_SPECIFY = [
   {
     topic: 'acmgTopicFunctional',
     criteria: [
-      { code: 'PS3', label: 'acmgCritPS3' },
+      { code: 'PS3', label: 'acmgCritPS3', note: 'acmgNotePS3' },
       { code: 'BS3', label: 'acmgCritBS3' },
     ],
   },
 ];
+
+/** « PVS1_Strong » → « PVS1 » : les règles de cumul portent sur le critère, pas sur sa force. */
+export function acmgFamily(code) {
+  return String(code).split('_')[0];
+}
+
+const isSplice = (v) => v.varType === 'splice_donor' || v.varType === 'splice_acceptor';
+
+/**
+ * Critères qui ne se cumulent pas, ou qui risquent de compter deux fois le même fait.
+ *
+ * `exclusive` : le référentiel ANPGM l'écrit. `check` : il ne l'interdit pas, mais les
+ * deux critères peuvent reposer sur la même donnée — au biologiste de vérifier. La
+ * distinction est affichée : présenter une déduction comme une règle du référentiel
+ * serait pire que ne rien dire.
+ *
+ * PM2 n'y figure pas, et c'est voulu : aucune règle du document ne l'oppose aux données
+ * fonctionnelles ni aux prédictions, et la p. 12 autorise même PM2 avec PS4.
+ */
+export const CLASHES = [
+  { a: ['PVS1'], b: ['PP3'], level: 'exclusive', text: 'clashPvs1Pp3' },
+  { a: ['PVS1'], b: ['PS3'], level: 'exclusive', text: 'clashPvs1Ps3Splice', when: isSplice },
+  { a: ['PVS1'], b: ['PS3'], level: 'check', text: 'clashPvs1Ps3', when: (v) => !isSplice(v) },
+  { a: ['PS4'], b: ['BS1', 'BA1'], level: 'exclusive', text: 'clashPs4Freq' },
+  { a: ['PM3'], b: ['BS1', 'BA1'], level: 'exclusive', text: 'clashPm3Freq' },
+  { a: ['PS2'], b: ['PM6'], level: 'check', text: 'clashPs2Pm6' },
+  { a: ['PP4'], b: ['PS2', 'PM6'], level: 'check', text: 'clashPp4DeNovo' },
+  { a: ['PP4'], b: ['PS3'], level: 'check', text: 'clashPp4Ps3' },
+];
+
+/**
+ * Les incompatibilités présentes dans une sélection de critères cochés.
+ *
+ * @param {string[]} codes  codes cochés, force comprise
+ * @param {object} variant  la variation : une règle ne vaut que pour l'épissage
+ * @returns {Array<{codes: string[], level: string, text: string}>} les règles écrites
+ *   d'abord ; `codes` garde les codes tels qu'ils sont affichés.
+ */
+export function acmgClashes(codes, variant = {}) {
+  const pick = (families) => codes.filter((c) => families.includes(acmgFamily(c)));
+  return CLASHES
+    .filter((r) => !r.when || r.when(variant || {}))
+    .map((r) => ({ a: pick(r.a), b: pick(r.b), level: r.level, text: r.text }))
+    .filter((r) => r.a.length && r.b.length)
+    .map(({ a, b, level, text }) => ({ codes: [...a, ...b], level, text }))
+    .sort((x, y) => (x.level === y.level ? 0 : (x.level === 'exclusive' ? -1 : 1)));
+}
 
 /** Les codes seuls, pour la ligne qu'on recopie dans un dossier : « PVS1 PM2 PP3 ». */
 export function acmgCodes(entries) {

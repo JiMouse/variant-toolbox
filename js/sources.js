@@ -226,6 +226,28 @@ export function gnomad4(variantId) {
   });
 }
 
+/**
+ * Contrainte du gène (pLI, LOEUF) — la condition « perte de fonction » de PVS1.
+ *
+ * Demandée sur **GRCh37**, donc sur gnomAD v2.1.1, et c'est délibéré : les seuils du
+ * référentiel ANPGM (pLI ≥ 0,9, LOEUF < 0,35) ont été écrits pour cette version. Le
+ * même gène en GRCh38 rend la contrainte v4, dont l'échelle n'est pas la même.
+ */
+export function gnomadConstraint(gene) {
+  const query = `query C($g: String!) {
+    gene(gene_symbol: $g, reference_genome: GRCh37) {
+      gnomad_constraint { pli oe_lof_upper }
+    }
+  }`;
+  return fetchJSON('https://gnomad.broadinstitute.org/api', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables: { g: gene } }),
+    retries: 1,
+    timeout: 8000,
+  });
+}
+
 // L'hôte documenté de SpliceAI ne répond plus (connexion en timeout) : ce sont les
 // services Cloud Run appelés par l'interface officielle qui sont essayés d'abord,
 // l'hôte documenté restant en dernier recours s'il revient un jour.

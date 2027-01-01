@@ -3,7 +3,7 @@
 import { normalize, parseInput, HG19_FLANK } from './variant.js';
 import { annotate, chargeMaladiesFr, DEL, TOL } from './annotate.js';
 import { buildComment, buildNomenclature, varTypeLabel } from './comment.js';
-import { buildAcmg, acmgText, TO_SPECIFY } from './acmg.js';
+import { buildAcmg, acmgClashes, acmgFamily, acmgText, TO_SPECIFY } from './acmg.js';
 import { buildLinks, LINK_GROUPS, clinvarUrl, uniprotDomainsUrl } from './links.js';
 import { buildDefgen, defgenPending } from './defgen.js';
 import { geneSchema, zoomSchema } from './schema.js';
@@ -546,36 +546,44 @@ function acmgTitle(key, tag = 'h3') {
  * se décocher sous les doigts du biologiste parce que gnomAD vient de répondre. Il est
  * remis à zéro par `clearResults`, avec le reste de l'écran.
  *
+ * Seules les cases **touchées** y sont gardées, sous le critère sans sa force : une case
+ * laissée telle quelle suit ce que l'application propose, et un PVS1 décoché le reste si
+ * la structure du transcrit en change la force.
+ *
  * `acmgRows` garde, dans l'ordre affiché, ce que chaque case recopie : le bouton de
  * copie n'a ainsi rien à recalculer, et ne rend jamais autre chose que ce qui est à
  * l'écran.
  */
-let acmgChecked = new Map();
+let acmgTouched = new Map();
 let acmgRows = [];
 
-/** Une ligne à cocher : la case, le code, le fait ou l'intitulé, et la réserve. */
-function critRow(code, text, caveat, on) {
+/** Une ligne à cocher : la case, le code, le fait ou l'intitulé, et les réserves. */
+function critRow(entry, caveat) {
+  const { code, fact } = entry;
   const row = document.createElement('label');
   row.className = 'crit';
   const box = document.createElement('input');
   box.type = 'checkbox';
-  box.checked = on;
+  box.checked = entry.on;
   box.addEventListener('change', () => {
-    acmgChecked.set(code, box.checked);
-    $('copyAcmgBtn').disabled = !acmgRows.some((r) => acmgChecked.get(r.code));
+    entry.on = box.checked;
+    acmgTouched.set(acmgFamily(code), box.checked);
+    refreshAcmgSelection();
   });
   const name = document.createElement('span');
   name.className = 'crit-code';
   name.textContent = code;
   const body = document.createElement('span');
   body.className = 'crit-body';
-  body.textContent = text;
-  if (caveat) {
+  body.textContent = fact;
+  for (const note of [].concat(caveat || [])) {
     const n = document.createElement('span');
     n.className = 'crit-note';
-    n.textContent = caveat;
+    n.textContent = note;
     body.append(n);
   }
+  entry.row = row;
+  entry.body = body;
   row.append(box, name, body);
   return row;
 }
@@ -589,9 +597,54 @@ function critRow(code, text, caveat, on) {
  * décochés : personne ne les a encore posés.
  */
 function critLine(code, text, caveat, byDefault) {
-  if (!acmgChecked.has(code)) acmgChecked.set(code, byDefault);
-  acmgRows.push({ code, fact: text });
-  return critRow(code, text, caveat, acmgChecked.get(code));
+  const key = acmgFamily(code);
+  const entry = { code, fact: text, on: acmgTouched.has(key) ? acmgTouched.get(key) : byDefault };
+  acmgRows.push(entry);
+  return critRow(entry, caveat);
+}
+
+/**
+ * Ce qui dépend des cases cochées : le bouton de copie et les avertissements de cumul.
+ *
+ * L'avertissement est écrit deux fois, et c'est voulu : en tête d'encart, où la
+ * sélection se relit en entier, et sous chaque critère en cause, parce que PS3 est tout
+ * en bas de la liste et que la tête n'est alors plus à l'écran. Rien n'est décoché
+ * d'office : choisir lequel des deux garder revient au biologiste.
+ */
+function refreshAcmgSelection() {
+  const picked = acmgRows.filter((r) => r.on);
+  $('copyAcmgBtn').disabled = !picked.length;
+
+  const clashes = acmgClashes(picked.map((r) => r.code), ctx.variant);
+  for (const r of acmgRows) {
+    r.row.classList.remove('clash-exclusive', 'clash-check');
+    r.body.querySelectorAll('.crit-clash').forEach((n) => n.remove());
+  }
+  const box = $('acmgClash');
+  box.textContent = '';
+  box.hidden = !clashes.length;
+  if (!clashes.length) return;
+
+  const list = document.createElement('ul');
+  for (const c of clashes) {
+    const label = t(lang, c.level === 'exclusive' ? 'clashExclusive' : 'clashCheck');
+    const li = document.createElement('li');
+    li.className = `clash-${c.level}`;
+    const head = document.createElement('strong');
+    head.textContent = `${c.codes.join(' + ')} — ${label}`;
+    li.append(head, ` ${t(lang, c.text)}`);
+    list.append(li);
+    for (const r of picked.filter((x) => c.codes.includes(x.code))) {
+      const mark = document.createElement('span');
+      mark.className = `crit-clash clash-${c.level}`;
+      mark.textContent = t(lang, c.level === 'exclusive' ? 'clashRowExclusive' : 'clashRowCheck', {
+        codes: c.codes.filter((x) => x !== r.code).join(', '),
+      });
+      r.row.classList.add(`clash-${c.level}`);
+      r.body.append(mark);
+    }
+  }
+  box.append(list);
 }
 
 /** Une ligne libre de l'encart : texte gris, éventuellement en avertissement. */
@@ -697,7 +750,7 @@ function renderAcmg() {
     const wrap = document.createElement('div');
     wrap.className = 'crit-list';
     section.criteria.forEach((c) => wrap.append(
-      critLine(c.code, t(lang, c.label), null, false),
+      critLine(c.code, t(lang, c.label), c.note ? t(lang, c.note) : null, false),
     ));
     box.append(wrap);
   }
@@ -721,7 +774,7 @@ function renderAcmg() {
   box.append(acmgNote(t(lang, 'acmgNoVerdict'), 'help warn-note'));
   box.append(acmgRefLine());
   box.append(acmgNote(t(lang, 'acmgNoPp5')));
-  $('copyAcmgBtn').disabled = !acmgRows.some((r) => acmgChecked.get(r.code));
+  refreshAcmgSelection();
 }
 
 function renderPhenotypes() {
@@ -982,7 +1035,7 @@ function currentClass() {
 const SOURCE_LABELS = {
   mv: 'MyVariant', g4: 'gnomAD', splice: 'SpliceAI', iv: 'InterVar',
   gene: 'genenames', phenotypes: 'Monarch', struct: 'UCSC', mobi: 'MobiDetails',
-  ens: 'Ensembl', hg19: 'Ensembl (hg19)',
+  ens: 'Ensembl', hg19: 'Ensembl (hg19)', constraint: 'gnomAD (pLI, LOEUF)',
 };
 
 function pendingLabels(keys = ctx.pending) {
@@ -1040,8 +1093,10 @@ function render() {
  */
 function clearResults() {
   ctx = null;
-  acmgChecked = new Map();
+  acmgTouched = new Map();
   acmgRows = [];
+  $('acmgClash').textContent = '';
+  $('acmgClash').hidden = true;
   $('results').hidden = true;
   ['identity', 'structure', 'numbers', 'gnomadTable', 'predTable', 'consTable', 'acmg',
     'phenotypes', 'links']
@@ -1376,7 +1431,7 @@ $('copyAcmgBtn').addEventListener('click', () => {
   if (!ctx) return;
   // Ce qui est coché, et dans l'ordre affiché : le presse-papier ne doit jamais rendre
   // autre chose que ce que le biologiste a sous les yeux.
-  const picked = acmgRows.filter((r) => acmgChecked.get(r.code));
+  const picked = acmgRows.filter((r) => r.on);
   copyToClipboard(acmgText(picked), $('copyAcmgBtn'), t(lang, 'acmgCopy'), t(lang, 'copied'));
 });
 $('shareBtn').addEventListener('click', () => {
