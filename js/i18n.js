@@ -223,6 +223,8 @@ export const UI = {
     acmgCritPS2: 'de novo, ascendance confirmée',
     acmgCritPM6: 'de novo, ascendance non confirmée',
     acmgCritPP1: 'ségrégation avec la maladie dans la famille',
+    acmgCritBS2: 'observée chez un individu sain : homozygote ou hétérozygote composite '
+      + '(récessif), hétérozygote (dominant), garçon hémizygote (lié à l’X)',
     acmgCritBS4: 'absence de ségrégation dans la famille',
     acmgCritBP3: 'variation sans décalage du cadre dans une région répétée, hors domaine '
       + 'fonctionnel',
@@ -252,7 +254,6 @@ export const UI = {
     acmgWhyAbsent: 'absente de gnomAD {v}',
     acmgWhyAc0: 'AC 0 dans gnomAD {v}',
     acmgWhyFreq: 'fréquence {f} dans gnomAD {v}',
-    acmgWhyHom: '{n} homozygotes dans gnomAD {v}, maladie récessive',
     acmgWhyDel: 'délétère pour {list}',
     acmgWhyTol: 'toléré pour {list}',
     acmgWhySilent: '{type}, SpliceAI {s}, GERP {g}',
@@ -279,6 +280,13 @@ export const UI = {
       + 'confirmé, avec perte de fonction, relève de l’arbre PVS1 (ANPGM p. 23)',
     // L'arbre de décision PVS1 (js/pvs1.js) : la branche atteinte, puis ce qu'il reste à
     // vérifier.
+    strengthLabel: 'Force de PVS1',
+    strengthVeryStrong: 'très fort',
+    strengthStrong: 'fort',
+    strengthModerate: 'moyen',
+    strengthSupporting: 'faible',
+    strengthProposed: '{s} (proposé)',
+    strengthChanged: 'force retenue par vous ; l’arbre propose « {s} »',
     pvs1NmdStop: 'NMD prédit (stop à {n} nt en amont de la dernière jonction)',
     pvs1NmdAssumed: 'NMD probable',
     pvs1NoNmd: 'NMD non prédit ({why}), {p} de la protéine touchés',
@@ -343,10 +351,8 @@ export const UI = {
       + 'globale ; ClinGen tient une liste d’exceptions par gène',
     acmgNoteBS1: 'le seuil dépend de la maladie (prévalence, pénétrance, hétérogénéité) : '
       + '1 % n’est qu’une convention',
-    acmgNoteBS2: 'gnomAD écarte les maladies pédiatriques sévères mais n’est pas '
-      + 'phénotypé : sur une maladie fréquente ou compatible avec l’âge adulte, ces '
-      + 'homozygotes peuvent être des patients. L’ANPGM demande des individus bien '
-      + 'phénotypés et écarte les données de population (p. 17)',
+    acmgNoteBS2: 'individu bien phénotypé, pénétrance complète et précoce attendue ; les '
+      + 'homozygotes de gnomAD ne suffisent pas (ANPGM p. 16-17)',
     acmgNotePred: 'la force se lit sur un prédicteur calibré et ses seuils (REVEL, '
       + 'BayesDel), pas sur le décompte des outils',
     acmgNoteBP7: 'BP7 ne couvre pas une base de bordure d’exon : la position dans l’exon '
@@ -631,6 +637,8 @@ export const UI = {
     acmgCritPS2: 'de novo, parentage confirmed',
     acmgCritPM6: 'de novo, parentage not confirmed',
     acmgCritPP1: 'cosegregation with disease in the family',
+    acmgCritBS2: 'observed in a healthy individual: homozygous or compound heterozygous '
+      + '(recessive), heterozygous (dominant), hemizygous male (X-linked)',
     acmgCritBS4: 'lack of segregation in the family',
     acmgCritBP3: 'in-frame variant in a repeat region, outside a functional domain',
     acmgCritPP2: 'missense in a gene where they are rare and a known disease mechanism',
@@ -657,7 +665,6 @@ export const UI = {
     acmgWhyAbsent: 'absent from gnomAD {v}',
     acmgWhyAc0: 'AC 0 in gnomAD {v}',
     acmgWhyFreq: 'frequency {f} in gnomAD {v}',
-    acmgWhyHom: '{n} homozygotes in gnomAD {v}, recessive disease',
     acmgWhyDel: 'deleterious for {list}',
     acmgWhyTol: 'tolerated for {list}',
     acmgWhySilent: '{type}, SpliceAI {s}, GERP {g}',
@@ -681,6 +688,13 @@ export const UI = {
     acmgNotePS3: 'study of the variant itself (minigene, RT-PCR); a gene-level result, such '
       + 'as a Western blot in the patient, belongs to PP4. A confirmed splicing effect with '
       + 'loss of function belongs to the PVS1 tree (ANPGM p. 23)',
+    strengthLabel: 'PVS1 strength',
+    strengthVeryStrong: 'very strong',
+    strengthStrong: 'strong',
+    strengthModerate: 'moderate',
+    strengthSupporting: 'supporting',
+    strengthProposed: '{s} (suggested)',
+    strengthChanged: 'strength set by you; the tree suggests “{s}”',
     pvs1NmdStop: 'NMD predicted (stop {n} nt upstream of the last junction)',
     pvs1NmdAssumed: 'NMD likely',
     pvs1NoNmd: 'NMD not predicted ({why}), {p} of the protein affected',
@@ -743,10 +757,8 @@ export const UI = {
       + 'frequency; ClinGen maintains a per-gene exception list',
     acmgNoteBS1: 'the threshold depends on the disease (prevalence, penetrance, '
       + 'heterogeneity): 1 % is only a convention',
-    acmgNoteBS2: 'gnomAD screens out severe paediatric disease but is not phenotyped: in a '
-      + 'common disease, or one compatible with adulthood, those homozygotes may be '
-      + 'patients. The ANPGM requires well-phenotyped individuals and excludes population '
-      + 'data (p. 17)',
+    acmgNoteBS2: 'well-phenotyped individual, full and early penetrance expected; gnomAD '
+      + 'homozygotes are not enough (ANPGM p. 16-17)',
     acmgNotePred: 'strength comes from one calibrated predictor and its thresholds '
       + '(REVEL, BayesDel), not from counting tools',
     acmgNoteBP7: 'BP7 does not cover a base at an exon border: the position within the '

@@ -100,20 +100,6 @@ function skipClause(skip, lang) {
 }
 
 /**
- * Transmission récessive parmi les phénotypes du gène — ce que BS2 exige pour lire un
- * homozygote de gnomAD comme un argument bénin.
- *
- * Sur une maladie dominante, un hétérozygote de gnomAD ne dit presque rien (pénétrance,
- * âge de début) ; un **homozygote** sur une maladie récessive, lui, est l'observation
- * que BS2 décrit. Le mode de transmission vient d'OMIM ou de Monarch (voir
- * `buildPhenotypes`) ; une maladie qui en a plusieurs compte si l'un d'eux est récessif.
- */
-function recessive(phenotypes) {
-  const list = (phenotypes && phenotypes.phenotypes) || [];
-  return list.some((p) => (p.inheritances || [p.inheritance]).some((c) => c === 'AR' || c === 'XLR'));
-}
-
-/**
  * La rubrique « Prédictions bio-informatiques » du plan ANPGM, calculée.
  *
  * C'est la seule rubrique du plan que l'application peut remplir elle-même, puisque
@@ -234,11 +220,9 @@ function treeNotes(tree, v, lang) {
  *
  * Le cas qui a imposé la distinction : CFTR p.Phe508del, variation de classe 5 la plus
  * fréquente de la mucoviscidose, affiche 1,19 % d'allèles et 58 homozygotes dans
- * gnomAD v4.1. Au seuil conventionnel de 1 %, BS1 se déclenche ; et les homozygotes
- * sont des patients, non des témoins. Annoncer « BS1 BS2 étayés » sur cette
- * variation-là serait une faute, alors que montrer les deux chiffres sous la bonne
- * étiquette reste utile : c'est la fréquence de porteurs de la maladie qu'ils
- * mesurent.
+ * gnomAD v4.1. Au seuil conventionnel de 1 %, BS1 se déclenche. Annoncer « BS1 étayé »
+ * sur cette variation-là serait une faute, alors que montrer le chiffre sous la bonne
+ * étiquette reste utile : c'est la fréquence de porteurs de la maladie qu'il mesure.
  */
 function crit(code, fact, caveat = null, conditional = false) {
   return { code, fact, caveat, conditional };
@@ -307,7 +291,12 @@ export function buildAcmg(ctx, { lang = 'fr', gnomadVersion = 'v4.1', skip = nul
       t(lang, v.varType === 'inframe' ? 'acmgNotePM4' : 'acmgNoteStopLost')));
   }
 
-  /* — Fréquence : PM2, BA1, BS1, BS2 —
+  /* — Fréquence : PM2, BA1, BS1 —
+   *
+   * BS2 n'est pas tiré des homozygotes de gnomAD : le référentiel ANPGM (p. 17) le
+   * réserve à des individus bien phénotypés et écarte les données de population. Ceux de
+   * p.Phe508del, par exemple, peuvent être des patients. C'est une case à cocher (voir
+   * TO_SPECIFY) ; le nombre d'homozygotes reste dans le tableau gnomAD.
    *
    * PM2 garde son poids « moyen » : le référentiel ANPGM v2 (p. 9) juge prématurée la
    * baisse en « supporting » que propose ClinGen SVI depuis 2020.
@@ -334,12 +323,6 @@ export function buildAcmg(ctx, { lang = 'fr', gnomadVersion = 'v4.1', skip = nul
     } else if (af !== null && af >= BS1_AF) {
       supported.push(crit('BS1', t(lang, 'acmgWhyFreq', { f: formatFreq(af, lang), v: gnomadVersion }),
         t(lang, 'acmgNoteBS1'), true));
-    }
-
-    if (g && isNum(g.hom) && Number(g.hom) > 0 && needs('phenotypes') && recessive(ctx.phenotypes)) {
-      supported.push(crit('BS2', t(lang, 'acmgWhyHom', {
-        n: decimal(String(g.hom), lang), v: gnomadVersion,
-      }), t(lang, 'acmgNoteBS2'), true));
     }
   }
 
@@ -425,6 +408,7 @@ export const TO_SPECIFY = [
       { code: 'PS2', label: 'acmgCritPS2' },
       { code: 'PM6', label: 'acmgCritPM6' },
       { code: 'PP1', label: 'acmgCritPP1' },
+      { code: 'BS2', label: 'acmgCritBS2', note: 'acmgNoteBS2' },
       { code: 'BS4', label: 'acmgCritBS4' },
     ],
   },
@@ -451,6 +435,18 @@ export const TO_SPECIFY = [
       { code: 'BS3', label: 'acmgCritBS3' },
     ],
   },
+];
+
+/**
+ * Les quatre forces de PVS1 dans le référentiel ANPGM (p. 17), de la plus haute à la plus
+ * basse. L'arbre en propose une ; le biologiste peut en retenir une autre, parce que lui
+ * seul sait si la région perdue est critique.
+ */
+export const PVS1_STRENGTHS = [
+  { code: 'PVS1', label: 'strengthVeryStrong' },
+  { code: 'PVS1_Strong', label: 'strengthStrong' },
+  { code: 'PVS1_Moderate', label: 'strengthModerate' },
+  { code: 'PVS1_Supporting', label: 'strengthSupporting' },
 ];
 
 /** « PVS1_Strong » → « PVS1 » : les règles de cumul portent sur le critère, pas sur sa force. */

@@ -3,7 +3,7 @@
 import { normalize, parseInput, HG19_FLANK } from './variant.js';
 import { annotate, chargeMaladiesFr, DEL, TOL } from './annotate.js';
 import { buildComment, buildNomenclature, varTypeLabel } from './comment.js';
-import { buildAcmg, acmgClashes, acmgFamily, acmgText, TO_SPECIFY } from './acmg.js';
+import { buildAcmg, acmgClashes, acmgFamily, acmgText, PVS1_STRENGTHS, TO_SPECIFY } from './acmg.js';
 import { buildLinks, LINK_GROUPS, clinvarUrl, uniprotDomainsUrl } from './links.js';
 import { buildDefgen, defgenPending } from './defgen.js';
 import { geneSchema, zoomSchema } from './schema.js';
@@ -554,6 +554,8 @@ function acmgTitle(key, tag = 'h3') {
  * copie n'a ainsi rien à recalculer, et ne rend jamais autre chose que ce qui est à
  * l'écran.
  */
+/** Force de PVS1 retenue par le biologiste ; `null` tant qu'il suit l'arbre. */
+let pvs1Chosen = null;
 let acmgTouched = new Map();
 let acmgRows = [];
 
@@ -583,6 +585,7 @@ function critRow(entry, caveat) {
     body.append(n);
   }
   entry.row = row;
+  entry.name = name;
   entry.body = body;
   row.append(box, name, body);
   return row;
@@ -601,6 +604,51 @@ function critLine(code, text, caveat, byDefault) {
   const entry = { code, fact: text, on: acmgTouched.has(key) ? acmgTouched.get(key) : byDefault };
   acmgRows.push(entry);
   return critRow(entry, caveat);
+}
+
+/**
+ * Le choix de la force de PVS1, sous sa ligne — hors du `<label>` de la case, qui n'a
+ * droit qu'à un seul champ.
+ *
+ * L'arbre ne tranche pas tout : BRCA1 c.5467+1G>A ne touche que 3,3 % de la protéine, d'où
+ * « moyen », mais ces 3,3 % sont dans le domaine BRCT et la force devient « fort ». Le
+ * code choisi est celui qui s'affiche, qui se copie et que nomment les avertissements.
+ *
+ * `proposed` est `null` quand l'arbre n'a rien tranché : aucune force n'est alors dite
+ * proposée.
+ */
+function strengthLine(entry, proposed) {
+  const wrap = document.createElement('div');
+  wrap.className = 'crit-strength';
+  const label = document.createElement('label');
+  label.htmlFor = 'pvs1Strength';
+  label.textContent = t(lang, 'strengthLabel');
+  const select = document.createElement('select');
+  select.id = 'pvs1Strength';
+  for (const s of PVS1_STRENGTHS) {
+    const name = t(lang, s.label);
+    select.append(new Option(
+      s.code === proposed ? t(lang, 'strengthProposed', { s: name }) : name, s.code,
+    ));
+  }
+  const note = document.createElement('span');
+  note.className = 'help';
+  const show = () => {
+    select.value = entry.code;
+    entry.name.textContent = entry.code;
+    const p = PVS1_STRENGTHS.find((s) => s.code === proposed);
+    note.textContent = p && entry.code !== proposed
+      ? t(lang, 'strengthChanged', { s: t(lang, p.label) }) : '';
+  };
+  select.addEventListener('change', () => {
+    entry.code = select.value;
+    pvs1Chosen = select.value === proposed ? null : select.value;
+    show();
+    refreshAcmgSelection();
+  });
+  show();
+  wrap.append(label, select, note);
+  return wrap;
 }
 
 /**
@@ -706,7 +754,13 @@ function renderAcmg() {
   const critList = (list, byDefault) => {
     const wrap = document.createElement('div');
     wrap.className = 'crit-list';
-    list.forEach((c) => wrap.append(critLine(c.code, c.fact, c.caveat, byDefault)));
+    list.forEach((c) => {
+      const isPvs1 = acmgFamily(c.code) === 'PVS1';
+      wrap.append(critLine((isPvs1 && pvs1Chosen) || c.code, c.fact, c.caveat, byDefault));
+      if (isPvs1) {
+        wrap.append(strengthLine(acmgRows[acmgRows.length - 1], c.conditional ? null : c.code));
+      }
+    });
     return wrap;
   };
 
@@ -1094,6 +1148,7 @@ function render() {
 function clearResults() {
   ctx = null;
   acmgTouched = new Map();
+  pvs1Chosen = null;
   acmgRows = [];
   $('acmgClash').textContent = '';
   $('acmgClash').hidden = true;

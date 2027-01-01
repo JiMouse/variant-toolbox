@@ -394,13 +394,11 @@ Quatre listes, et la frontière entre elles porte autant que leur contenu.
    | `BA1` | fréquence ≥ 5 % — le seul seuil autonome de l'article de 2015 |
    | `BP7` | synonyme ou intronique profond, SpliceAI sous le seuil **et** base peu conservée |
 
-2. **Suggérés par un chiffre, à trancher sur la maladie** — `BS1` (fréquence ≥ 1 %) et
-   `BS2` (homozygotes de gnomAD sur une maladie récessive). Ces deux-là ne sont **pas**
-   posés, et la séparation vient d'un cas : CFTR `p.Phe508del`, la variation de classe 5
-   la plus fréquente de la mucoviscidose, affiche 1,19 % d'allèles et 58 homozygotes
-   dans gnomAD v4.1. Au seuil conventionnel de 1 %, BS1 se déclenche ; et ces
-   homozygotes sont des patients, non des témoins. Les deux chiffres restent affichés —
-   ils mesurent la fréquence des porteurs — sous une étiquette qui dit ce qu'ils valent.
+2. **Suggérés par un chiffre, à trancher sur la maladie** — `BS1` (fréquence ≥ 1 %). Il n'est
+   **pas** posé, et la séparation vient d'un cas : CFTR `p.Phe508del`, la variation de
+   classe 5 la plus fréquente de la mucoviscidose, affiche 1,19 % d'allèles dans gnomAD
+   v4.1. Au seuil conventionnel de 1 %, BS1 se déclenche. Le chiffre reste affiché — il
+   mesure la fréquence des porteurs — sous une étiquette qui dit ce qu'il vaut.
    S'y ajoutent `PP3` quand `PVS1` est proposé, `PVS1_Moderate` sur une perte du codon
    d'initiation, et `PVS1` quand sa force n'a pas pu être évaluée.
 
@@ -413,12 +411,16 @@ Quatre listes, et la frontière entre elles porte autant que leur contenu.
    | Données de fréquence des variants chez les patients | `PS4` |
    | Critères cliniques | `PP4`, `BP5` |
    | Co-occurrence de variants | `PM3`, `BP2` |
-   | Données de ségrégation | `PS2`, `PM6`, `PP1`, `BS4` |
+   | Données de ségrégation | `PS2`, `PM6`, `PP1`, `BS2`, `BS4` |
    | Variation affectant la longueur de la protéine | `BP3` |
    | Type et contexte de la variation | `PP2`, `BP1` |
    | Localisation du variant | `PS1`, `PM5` |
    | Prédictions bio-informatiques | *(aucune case : rubrique calculée, voir plus bas)* |
    | Données fonctionnelles | `PS3`, `BS3` |
+
+   `BS2` est ici, et non suggéré sur les homozygotes de gnomAD : le référentiel (p. 17) le
+   réserve à des individus bien phénotypés et écarte les données de population. Le nombre
+   d'homozygotes reste dans le tableau gnomAD.
 
    La rubrique des prédictions garde sa place **sans aucune case** : c'est la seule du
    plan que l'application remplit elle-même, et elle le dit en une phrase calculée sur
@@ -487,6 +489,12 @@ la position de la variation. Ce que la géométrie ne tranche pas est écrit en 
 exon présent dans le transcrit pertinent, région critique, site cryptique à ±20 nt,
 transcrit non MANE. `PVS1` attend la structure d'UCSC, pour ne pas changer de force à
 l'écran.
+
+**La force se change** dans le menu placé sous la ligne de `PVS1` : très fort, fort, moyen
+ou faible. L'arbre ne sait pas si la région perdue est critique : BRCA1 `c.5467+1G>A` ne
+touche que 3,3 % de la protéine, donc « moyen », mais ces 3,3 % sont dans le domaine BRCT,
+ce qui mène à « fort ». La force retenue est celle que recopie le bouton, et le panneau
+rappelle celle que l'arbre proposait.
 
 La condition de mécanisme est accompagnée du pLI et du LOEUF de **gnomAD v2.1.1**, la
 version pour laquelle les seuils du référentiel ont été écrits (≥ 0,9 ; < 0,35). C'est un
