@@ -326,7 +326,7 @@ export async function genenames(path) {
  * Monarch accepte `subject` répété : une requête de ~200 ms remplace les N appels
  * `/entity/{MONDO}` (~750 ms et 15 KiB chacun) que demandait le mode de transmission.
  * Elle en trouve aussi davantage : l'objet `inheritance` d'une fiche `/entity` est
- * souvent vide là où l'association existe (voir README, « Phénotypes »).
+ * souvent vide là où l'association existe (voir docs/ecarts-macro.md).
  *
  * @param {string[]} mondoIds
  * @returns {Promise<object>} { 'MONDO:…': 'AD' | 'AR' | … }

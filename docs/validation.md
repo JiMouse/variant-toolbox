@@ -1,12 +1,32 @@
 # Vérification
 
-Deux niveaux : un test hors réseau du générateur de commentaire, et des passages
-sur variants réels couvrant chaque branche de `GetComment`.
+Deux niveaux : des tests hors réseau, et des passages sur variants réels couvrant chaque branche de `GetComment`.
 
 ```bash
-node tools/test-comment.mjs                      # 53 vérifications, sans réseau
-node tools/validate.mjs "chr17-7675088-C-T:5"    # chaîne complète sur un variant
+node tools/test-comment.mjs                                     # commentaire, sans réseau
+node tools/test-structure.mjs                                   # géométrie exonique, sans réseau
+node tools/test-episignatures.mjs                               # liste Epi2Diag, sans réseau
+node tools/test-pvs1.mjs                                        # arbre de décision PVS1, sans réseau
+node tools/test-defgen.mjs                                      # export DEFGEN, sans réseau
+node tools/test-links.mjs                                       # lien ExonPrimer batch, sans réseau
+node tools/validate.mjs "chr17-7675088-C-T:5"
+node tools/validate.mjs --lang en --links "NM_000546.6:c.524G>A:4"
+node tools/validate.mjs --gnomad v2.1.1 "chr17-7675088-C-T:5"   # comme la macro
 ```
+
+`tools/test-comment.mjs` exerce les dix sections du commentaire en FR et EN sans
+appel réseau. `tools/test-structure.mjs` vérifie la géométrie exonique sur des
+enregistrements UCSC réels des deux brins : numérotation, distances aux jonctions
+(recoupées avec les décalages de la nomenclature HGVS), indels dont la base d'ancrage
+n'est pas touchée, variation à cheval sur une jonction, et décalage de version du
+transcrit. `tools/test-episignatures.mjs` contrôle la table Epi2Diag recopiée à la
+main — effectifs, sensibilités, répartition par état — l'appariement par alias, le
+départage des deux signatures d'ADNP par la position c., et les phrases rendues en
+FR et EN. La comparaison avant/après l'optimisation de latence est dans
+[latence.md](latence.md) § 5.
+
+`tools/validate.mjs` suit la même chaîne que la page (`js/` est partagé) et affiche les
+chiffres, les liens et le commentaire. Clés par variables d'environnement : `OMIM_KEY`, `MOBIDETAILS_KEY`.
 
 ## 1. Test du commentaire, hors réseau
 
@@ -89,7 +109,7 @@ section 1 et les passages de la section 2, qui couvrent chaque branche de
 variants patients étant des fichiers séparés.
 
 Les écarts de contenu attendus par rapport à la macro restent listés dans le
-[README](../README.md#écarts-avec-la-macro) : phrase de conservation (bug corrigé),
+[ecarts-macro.md](ecarts-macro.md) : phrase de conservation (bug corrigé),
 verdict des prédictions (corrigé), alignement des indels, et gnomAD v4.1 au lieu de
 v2.1.1 dans le commentaire. Pour reproduire la source de fréquence de la macro,
 lancer avec `--gnomad v2.1.1`.

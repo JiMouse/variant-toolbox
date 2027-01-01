@@ -1,7 +1,7 @@
 // Génère le commentaire, dans le même ordre que comment.GetComment (VBA).
 //
 // Le texte français est repris mot pour mot de la macro, y compris ses petites
-// bizarreries (voir README, « Écarts avec la macro ») : la comparaison avec les
+// bizarreries (voir docs/ecarts-macro.md) : la comparaison avec les
 // commentaires déjà validés doit être exempte de bruit cosmétique.
 // Seule exception, demandée par la spécification : la phrase de conservation.
 
